@@ -9,7 +9,7 @@ struct Character;
 // ---------------------------------------------------------------
 // 맵에 놓이는 물체들 + 충돌 계산
 //   Box         : 밀 수 있는 상자 (중력 있음, 스위치를 누를 수 있음)
-//   StaticBlock : 안 움직이는 블록 (벽, 높은 턱)
+//   StaticBlock : 안 움직이는 블록 (바닥, 벽, 높은 턱) - 바닥도 블록이라 블록이 없는 곳은 떨어짐
 //   Platform    : 같은 색 레버/스위치로 움직이는 발판 (문, 엘리베이터, 다리 모두 이것)
 //   Lever       : 몸으로 밀어서 켜고 끄는 레버 (켜면 계속 유지)
 //   Switch      : 캐릭터나 상자가 올라가 있는 동안만 눌리는 발판 스위치
@@ -37,6 +37,12 @@ AABB makeAABB(const glm::vec3& bottomCenter, const glm::vec3& size);
 AABB characterAABB(const glm::vec3& feetPos);
 bool overlap3D(const AABB& a, const AABB& b);   // 면끼리 딱 붙은 건 겹친 걸로 안 봄
 bool overlapXZ(const AABB& a, const AABB& b);   // 위에서 봤을 때 겹치는지
+
+// [축별 충돌 보정 - 캐릭터와 상자가 같이 쓰는 핵심 함수]
+// moving 을 axis(0 = x, 1 = y, 2 = z) 방향으로 delta만큼 옮긴 뒤 solid 와 겹치면,
+// 들어온 방향의 반대쪽 면에 딱 붙도록 되돌릴 양을 fix 에 넣고 true 를 반환
+//   예) +x로 움직이다 겹침 → fix = solid의 왼쪽 면 - moving의 오른쪽 면 (음수 = 뒤로 밀림)
+bool axisPushOut(const AABB& moving, int axis, float delta, const AABB& solid, float& fix);
 
 struct Box
 {
@@ -97,7 +103,7 @@ struct Switch
 
 struct Level
 {
-    Box box;
+    std::vector<Box> boxes;
     std::vector<StaticBlock> blocks;
     std::vector<Platform> platforms;
     std::vector<Lever> levers;
@@ -105,18 +111,15 @@ struct Level
 
     void buildTestLevel();   // 테스트용 배치
 
-    // 매 프레임, 캐릭터가 움직인 뒤 호출: 레버 → 스위치 → 발판 이동 → 상자 중력
+    // 매 프레임, 캐릭터가 움직인 뒤 호출: 레버 → 스위치 → 발판 이동 → 상자 중력(y축 이동 + 보정)
     void update(float deltaTime, Character& a, Character& b);
     void draw(const Shader& shader, const Mesh& cube) const;
 
     // ----- 충돌 계산 (Character에서 사용) -----
     std::vector<AABB> walls() const;   // 캐릭터/상자가 통과 못 하는 것 (블록 + 발판 + 레버 받침, 상자·레버 손잡이 제외)
-    // 발밑 높이: xz로 겹치고 윗면이 maxTop 이하인 물체 중 가장 높은 윗면 (없으면 바닥 0)
-    float groundHeight(const AABB& footprint, float maxTop, bool includeBox) const;
-    // 머리 위 천장: xz로 겹치고 아랫면이 minBottom 이상인 물체 중 가장 낮은 아랫면 (없으면 아주 큰 값)
-    float ceilingHeight(const AABB& footprint, float minBottom) const;
-    // 상자를 한 축으로 밀기 (막히면 false). 상자 위에 서 있는 캐릭터는 같이 이동
-    bool pushBox(int axis, float delta, Character& other);
+    std::vector<AABB> cameraBlockers() const;   // 카메라가 뚫고 들어가면 안 되는 것 (walls + 상자들)
+    // 상자 하나를 한 축으로 밀기 (막히면 false). 상자 위에 서 있는 캐릭터는 같이 이동
+    bool pushBox(Box& box, int axis, float delta, Character& other);
     // 레버 손잡이를 축 방향으로 delta만큼 밀기 (기울어진 쪽에서 반대쪽으로만 밀림, 아니면 false)
     //   중간을 넘기면 반대쪽으로 넘어가며 켜짐/꺼짐이 바뀜
     bool pushLever(Lever& lever, float delta);

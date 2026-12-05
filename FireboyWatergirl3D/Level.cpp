@@ -47,6 +47,14 @@ bool overlap3D(const AABB& a, const AABB& b)
     return overlapXZ(a, b) && a.min.y < b.max.y - EPS && a.max.y > b.min.y + EPS;
 }
 
+bool axisPushOut(const AABB& moving, int axis, float delta, const AABB& solid, float& fix)
+{
+    if (!overlap3D(moving, solid)) return false;
+    if (delta > 0.0f) fix = solid.min[axis] - moving.max[axis];   // +방향으로 들어옴 → solid의 - 쪽 면에 붙임
+    else              fix = solid.max[axis] - moving.min[axis];   // -방향으로 들어옴 → solid의 + 쪽 면에 붙임
+    return true;
+}
+
 static AABB shifted(const AABB& a, const glm::vec3& d)
 {
     return { a.min + d, a.max + d };
@@ -91,8 +99,34 @@ AABB leverHandleAABB(const Lever& lever)
 // ---------------- 테스트용 배치 ----------------
 void Level::buildTestLevel()
 {
-    // 상자: 웅덩이 너머 정면 (앞으로 밀면 보라 스위치 1 위에 올라감)
-    box.position = glm::vec3(0.0f, 0.0f, 7.0f);
+    // 바닥: 20 x 20, 윗면이 y = 0
+    StaticBlock floor;
+    floor.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    floor.size = glm::vec3(20.0f, 0.5f, 20.0f);
+    floor.color = glm::vec3(0.5f, 0.5f, 0.45f);
+    blocks.push_back(floor);
+
+    // 바깥 벽 4개 (높이 6): 바닥 밖으로 떨어지지 않게 둘러쌈
+    const float wallH = 6.0f;
+    const glm::vec3 wallColor(0.38f, 0.36f, 0.30f);
+    StaticBlock wall;
+    wall.color = wallColor;
+    wall.size = glm::vec3(22.0f, wallH, 1.0f);
+    wall.position = glm::vec3(0.0f, 0.0f, 10.5f);   blocks.push_back(wall);   // 앞 (+z)
+    wall.position = glm::vec3(0.0f, 0.0f, -10.5f);  blocks.push_back(wall);   // 뒤 (-z)
+    wall.size = glm::vec3(1.0f, wallH, 20.0f);
+    wall.position = glm::vec3(10.5f, 0.0f, 0.0f);   blocks.push_back(wall);   // 오른쪽 (+x)
+    wall.position = glm::vec3(-10.5f, 0.0f, 0.0f);  blocks.push_back(wall);   // 왼쪽 (-x)
+
+    // 상자 1: 웅덩이 너머 정면 (앞으로 밀면 보라 스위치 1 위에 올라감)
+    Box box1;
+    box1.position = glm::vec3(0.0f, 0.0f, 7.0f);
+    boxes.push_back(box1);
+
+    // 상자 2: 높은 턱 위 (엘리베이터로 올라가서 턱 끝(-z 쪽, z = 5)으로 밀면 아래로 떨어짐 - 낙하 테스트용)
+    Box box2;
+    box2.position = glm::vec3(7.5f, 3.0f, 6.5f);
+    boxes.push_back(box2);
 
     // 높은 턱 (점프로는 못 올라감, 보라 엘리베이터로 올라가야 함)
     StaticBlock ledge;
@@ -146,41 +180,26 @@ std::vector<AABB> Level::walls() const
     return result;
 }
 
-float Level::groundHeight(const AABB& footprint, float maxTop, bool includeBox) const
+std::vector<AABB> Level::cameraBlockers() const
 {
-    float ground = 0.0f;   // 바닥
-    std::vector<AABB> solids = walls();
-    if (includeBox) solids.push_back(box.bounds());
-    for (const AABB& s : solids) {
-        if (s.max.y <= maxTop && s.max.y > ground && overlapXZ(footprint, s))
-            ground = s.max.y;
-    }
-    return ground;
+    std::vector<AABB> result = walls();
+    for (const Box& bx : boxes) result.push_back(bx.bounds());
+    return result;
 }
 
-float Level::ceilingHeight(const AABB& footprint, float minBottom) const
-{
-    float ceiling = 1e9f;
-    std::vector<AABB> solids = walls();
-    solids.push_back(box.bounds());
-    for (const AABB& s : solids) {
-        if (s.min.y >= minBottom && s.min.y < ceiling && overlapXZ(footprint, s))
-            ceiling = s.min.y;
-    }
-    return ceiling;
-}
-
-bool Level::pushBox(int axis, float delta, Character& other)
+bool Level::pushBox(Box& box, int axis, float delta, Character& other)
 {
     glm::vec3 d(0.0f);
     d[axis] = delta;
     AABB moved = shifted(box.bounds(), d);
 
-    // 벽/발판에 막히면 못 밈
+    // 벽/발판/레버/다른 상자에 막히면 못 밈
     for (const AABB& w : walls())
         if (overlap3D(moved, w)) return false;
     for (const Lever& l : levers)
         if (overlap3D(moved, leverHandleAABB(l))) return false;
+    for (const Box& otherBox : boxes)
+        if (&otherBox != &box && overlap3D(moved, otherBox.bounds())) return false;
 
     // 밀려난 자리에 다른 캐릭터가 (상자 위가 아니라 옆에) 있으면 못 밈
     bool otherRiding = isStandingOn(other, box.bounds());
@@ -232,7 +251,9 @@ void Level::update(float deltaTime, Character& a, Character& b)
                    fabsf(feet.x - sw.position.x) < sw.size.x * 0.5f &&
                    fabsf(feet.z - sw.position.z) < sw.size.y * 0.5f;
         };
-        bool pressed = onPlate(box.position, box.onGround);
+        bool pressed = false;
+        for (const Box& bx : boxes)
+            if (onPlate(bx.position, bx.onGround)) pressed = true;
         for (Character* c : chars)
             if (onPlate(c->position, c->onGround)) pressed = true;
         sw.pressed = pressed;
@@ -260,32 +281,52 @@ void Level::update(float deltaTime, Character& a, Character& b)
         AABB now = p.bounds();
         AABB next = shifted(now, d);
 
-        bool boxRides = boxStandingOn(box, now);
+        // 발판 위에 탄 상자 / 캐릭터 (캐릭터는 발판 위의 상자 위에 서 있어도 같이 탐)
+        std::vector<bool> boxRides(boxes.size());
+        for (size_t k = 0; k < boxes.size(); ++k)
+            boxRides[k] = boxStandingOn(boxes[k], now);
         bool rides[2];
-        for (int i = 0; i < 2; ++i)
-            rides[i] = isStandingOn(*chars[i], now) || (boxRides && isStandingOn(*chars[i], box.bounds()));
+        for (int i = 0; i < 2; ++i) {
+            rides[i] = isStandingOn(*chars[i], now);
+            for (size_t k = 0; k < boxes.size(); ++k)
+                if (boxRides[k] && isStandingOn(*chars[i], boxes[k].bounds())) rides[i] = true;
+        }
 
-        bool blocked = !boxRides && overlap3D(next, box.bounds());
+        // 타고 있지 않은 상자나 캐릭터가 지나갈 자리에 있으면 멈춤
+        bool blocked = false;
+        for (size_t k = 0; k < boxes.size(); ++k)
+            if (!boxRides[k] && overlap3D(next, boxes[k].bounds())) blocked = true;
         for (int i = 0; i < 2; ++i)
             if (!rides[i] && overlap3D(next, characterAABB(chars[i]->position))) blocked = true;
         if (blocked) continue;
 
         p.offset += step;
-        if (boxRides) box.position += d;
+        for (size_t k = 0; k < boxes.size(); ++k)
+            if (boxRides[k]) boxes[k].position += d;
         for (int i = 0; i < 2; ++i)
             if (rides[i]) chars[i]->position += d;
     }
 
-    // 5. 상자 중력: 발밑(바닥/블록/발판)이 없으면 떨어짐
-    float boxGround = groundHeight(box.bounds(), box.position.y + EPS, false);
-    if (box.onGround && box.position.y > boxGround + EPS) box.onGround = false;
-    if (!box.onGround) {
+    // 5. 상자 중력: y축으로 이동한 뒤 겹치면 보정 (캐릭터와 같은 axisPushOut 사용)
+    //    아래로 가다 부딪히면 착지, 아무것도 안 부딪히면 공중 (블록 끝에서 밀려나면 떨어짐)
+    for (Box& box : boxes) {
         box.velocityY -= GRAVITY * deltaTime;
-        box.position.y += box.velocityY * deltaTime;
-        if (box.position.y <= boxGround) {
-            box.position.y = boxGround;
-            box.velocityY = 0.0f;
-            box.onGround = true;
+        float dy = box.velocityY * deltaTime;
+        box.position.y += dy;
+        box.onGround = false;
+
+        std::vector<AABB> solids = walls();
+        for (const Lever& l : levers)   solids.push_back(leverHandleAABB(l));
+        for (Character* c : chars)      solids.push_back(characterAABB(c->position));   // 캐릭터 머리 위에도 얹힘
+        for (const Box& otherBox : boxes)                                                // 다른 상자 위에도 쌓임
+            if (&otherBox != &box) solids.push_back(otherBox.bounds());
+        for (const AABB& s : solids) {
+            float fix;
+            if (axisPushOut(box.bounds(), 1, dy, s, fix)) {
+                box.position.y += fix;
+                if (dy < 0.0f) box.onGround = true;
+                box.velocityY = 0.0f;
+            }
         }
     }
 }
@@ -309,8 +350,9 @@ static void drawSolid(const Shader& shader, const Mesh& cube,
 
 void Level::draw(const Shader& shader, const Mesh& cube) const
 {
-    // 상자 (갈색)
-    drawSolid(shader, cube, box.position, glm::vec3(box.size), glm::vec3(0.55f, 0.35f, 0.15f));
+    // 상자들 (갈색)
+    for (const Box& bx : boxes)
+        drawSolid(shader, cube, bx.position, glm::vec3(bx.size), glm::vec3(0.55f, 0.35f, 0.15f));
 
     // 안 움직이는 블록
     for (const StaticBlock& b : blocks)

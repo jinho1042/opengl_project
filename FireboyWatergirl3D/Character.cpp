@@ -24,42 +24,75 @@ static const float GRAVITY = 20.0f;            // 중력 가속도
 // ---------------- 충돌 ----------------
 static const float PUSH_FACTOR = 0.5f;   // 상자 / 레버를 밀 때 속도 비율 (걷기의 절반)
 static const float STEP_UP = 0.3f;       // 이 높이 이하의 턱은 걸어서 올라감 (엘리베이터 바닥 등)
-static const float EPS = 0.001f;         // 면에 딱 붙어 있을 때 겹친 걸로 잘못 판단하지 않도록 여유
+static const float SLIDE_SPEED = 6.0f;   // 다른 캐릭터 머리 위에 떨어졌을 때 옆으로 미끄러지는 속도 (초당 칸)
 
-// 한 축(axis 0 = x, 2 = z)으로 delta만큼 이동하고 벽/발판/레버/상자와 부딪히면 처리
-//   상자와 레버 손잡이는 canPush 이면 그 축 방향으로 밀고, 아니면 면에서 멈춤
+// [축별 이동 + 충돌 보정] axis(0 = x, 1 = y, 2 = z) 방향으로 delta만큼 이동한 뒤,
+// 겹친 물체가 있으면 axisPushOut()으로 그 면에 딱 붙임
+//   x, z : 벽/발판/레버 받침에 막힘, 상자·레버 손잡이는 canPush 이면 밂, 다른 캐릭터에도 막힘
+//          0.3칸 이하의 낮은 턱은 막히는 대신 그 위로 올라섬
+//   y    : 아래로 가다 부딪히면 착지(onGround), 위로 가다 부딪히면 머리 부딪힘
+//          다른 캐릭터는 y에서 제외 → 머리 위에 서지 못함
 //   x, z를 따로 처리하므로 비스듬히 부딪히면 옆면을 타고 미끄러짐
 void Character::moveAlongAxis(int axis, float delta, bool canPush, Level& level, Character& other)
 {
     if (delta == 0.0f) return;
+    bool vertical = (axis == 1);
+    // 이미 다른 캐릭터와 겹쳐 있으면 (머리 위로 떨어진 경우) 그 캐릭터는 막지 않음 - 빠져나갈 수 있게
+    bool overlappedOther = overlap3D(characterAABB(position), characterAABB(other.position));
     position[axis] += delta;
+    bool hit = false;
 
-    // 부딪혔는지: 3D로 겹치고, 걸어서 올라갈 수 있는 낮은 턱이 아닐 때
-    auto hits = [&](const AABB& s) {
-        if (!overlap3D(characterAABB(position), s)) return false;
-        if (onGround && s.max.y <= position.y + STEP_UP) return false;
+    // 낮은 턱인지 (서 있을 때 0.3칸 이하 → 옆으로 막지 않고 나중에 위로 올라섬)
+    auto isStep = [&](const AABB& s) {
+        return !vertical && onGround && s.max.y <= position.y + STEP_UP;
+    };
+    // 겹치면 면에 붙임. 붙였으면 true
+    auto resolve = [&](const AABB& s) {
+        float fix;
+        if (!axisPushOut(characterAABB(position), axis, delta, s, fix)) return false;
+        if (isStep(s)) return false;
+        position[axis] += fix;
+        hit = true;
         return true;
     };
-    // 부딪힌 면에 딱 붙임 (안으로 파고들지 않게)
-    auto snapTo = [&](const AABB& s) {
-        position[axis] = (delta > 0.0f) ? s.min[axis] - CHAR_HALF : s.max[axis] + CHAR_HALF;
-    };
 
-    // 벽, 발판, 레버 받침
+    // 벽, 바닥, 발판, 레버 받침
     for (const AABB& w : level.walls())
-        if (hits(w)) snapTo(w);
+        resolve(w);
 
     // 레버 손잡이: 레버 축 방향으로 밀면 손잡이가 같이 기울어짐 (중간을 넘기면 반대쪽으로 넘어감)
     for (Lever& lever : level.levers) {
-        if (!hits(leverHandleAABB(lever))) continue;
-        if (canPush && axis == lever.axis) level.pushLever(lever, delta * PUSH_FACTOR);
-        snapTo(leverHandleAABB(lever));
+        float fix;
+        if (!vertical && canPush && axis == lever.axis &&
+            axisPushOut(characterAABB(position), axis, delta, leverHandleAABB(lever), fix))
+            level.pushLever(lever, delta * PUSH_FACTOR);
+        resolve(leverHandleAABB(lever));   // 민 뒤의 손잡이 위치에 붙임
     }
 
-    // 상자: 밀 수 있으면 밀어 보고, 그다음 면에 붙임
-    if (hits(level.box.bounds())) {
-        if (canPush) level.pushBox(axis, delta * PUSH_FACTOR, other);
-        snapTo(level.box.bounds());
+    // 상자들: 밀 수 있으면 밀어 보고, 그다음 면에 붙임
+    for (Box& box : level.boxes) {
+        float fix;
+        if (!vertical && canPush && axisPushOut(characterAABB(position), axis, delta, box.bounds(), fix))
+            level.pushBox(box, axis, delta * PUSH_FACTOR, other);
+        resolve(box.bounds());
+    }
+
+    // 다른 캐릭터: 옆으로만 막힘 (밀리지 않음)
+    if (!vertical && !overlappedOther)
+        resolve(characterAABB(other.position));
+
+    // 낮은 턱 올라서기: 옆 방향 보정이 다 끝난 최종 위치에서도 턱과 겹쳐 있을 때만
+    // (손잡이/상자에 밀려 턱에서 다시 물러났으면 올라서지 않음)
+    if (!vertical) {
+        for (const AABB& w : level.walls())
+            if (isStep(w) && overlap3D(characterAABB(position), w))
+                position.y = fmaxf(position.y, w.max.y);
+    }
+
+    // y축 결과: 아래로 가다 부딪힘 = 착지, 위로 가다 부딪힘 = 머리 부딪힘
+    if (vertical) {
+        onGround = hit && delta < 0.0f;
+        if (hit) velocity.y = 0.0f;
     }
 }
 
@@ -88,48 +121,40 @@ void Character::move(bool forward, bool backward, bool turnLeft, bool turnRight,
     isMoving = (speed != 0.0f);
     movingBackward = (speed < 0.0f);
 
-    // 3. 이동 + 충돌 (x, z 따로) - 땅에 서서 앞으로 걸을 때만 상자를 밂
+    // 3. x축 → z축 이동 + 충돌 보정 - 땅에 서서 앞으로 걸을 때만 상자/레버를 밂
     bool canPush = onGround && speed > 0.0f;
     glm::vec3 step = dir * speed * deltaTime;
     moveAlongAxis(0, step.x, canPush, level, other);
     moveAlongAxis(2, step.z, canPush, level, other);
 
-    // 4. 서 있을 때: 낮은 턱이면 올라서고, 발밑이 비면 떨어지기 시작
-    if (onGround) {
-        float groundY = level.groundHeight(characterAABB(position), position.y + STEP_UP, true);
-        if (groundY > position.y)            position.y = groundY;
-        else if (position.y > groundY + EPS) onGround = false;
-    }
-
-    // 5. 점프: 서 있고, 이번 프레임에 새로 눌렀을 때만
-    if (jump && !jumpHeld && onGround) {
+    // 4. 점프: 서 있고, 이번 프레임에 새로 눌렀을 때만 위쪽 속도를 줌
+    if (jump && !jumpHeld && onGround)
         velocity.y = JUMP_SPEED;
-        onGround = false;
-    }
     jumpHeld = jump;
 
-    // 6. 중력 + 머리 부딪힘 + 착지
-    if (!onGround) {
-        AABB body = characterAABB(position);
-        velocity.y -= GRAVITY * deltaTime;
-        float newY = position.y + velocity.y * deltaTime;
+    // 5. y축: 중력으로 속도를 줄이고 이동 + 충돌 보정 (서 있을 때도 매 프레임 조금씩 내려가 보고 바닥에 붙음)
+    velocity.y -= GRAVITY * deltaTime;
+    moveAlongAxis(1, velocity.y * deltaTime, false, level, other);
 
-        if (velocity.y > 0.0f) {   // 올라가는 중: 머리 위 발판/블록에 부딪히면 멈춤
-            float ceiling = level.ceilingHeight(body, position.y + CHAR_HEIGHT - EPS);
-            if (newY + CHAR_HEIGHT > ceiling) {
-                newY = ceiling - CHAR_HEIGHT;
-                velocity.y = 0.0f;
-            }
-        }
-        // 착지: 지금 발 높이보다 아래에 있는 윗면 중 가장 높은 곳
-        float groundY = level.groundHeight(body, position.y + EPS, true);
-        if (newY <= groundY) {
-            newY = groundY;
-            velocity.y = 0.0f;
-            onGround = true;
-        }
-        position.y = newY;
-    }
+    // 6. 다른 캐릭터 머리 위로 떨어져 겹쳤으면 옆으로 미끄러져 내려옴
+    slideOffFrom(other, level, deltaTime);
+}
+
+void Character::slideOffFrom(Character& other, Level& level, float deltaTime)
+{
+    AABB me = characterAABB(position);
+    AABB them = characterAABB(other.position);
+    if (!overlap3D(me, them)) return;
+    if (position.y < other.position.y - 0.01f) return;   // 아래쪽 캐릭터는 가만히, 위(또는 같은 높이)쪽이 비킴
+
+    // x, z 중 덜 겹친 쪽으로 밀어냄 (그쪽이 빠져나가기 가장 짧은 방향)
+    float penX = fminf(me.max.x - them.min.x, them.max.x - me.min.x);
+    float penZ = fminf(me.max.z - them.min.z, them.max.z - me.min.z);
+    int axis = (penX < penZ) ? 0 : 2;
+    float pen = (axis == 0) ? penX : penZ;
+    float sign = (position[axis] >= other.position[axis]) ? 1.0f : -1.0f;
+    float amount = fminf(pen + 0.002f, SLIDE_SPEED * deltaTime);
+    moveAlongAxis(axis, sign * amount, false, level, other);   // 벽에는 그대로 막힘
 }
 
 void Character::update(float deltaTime)

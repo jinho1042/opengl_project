@@ -47,8 +47,6 @@ void drawScene(const Camera& cam, float aspect, const Character& fireboy, const 
     gShader.setVec3("lightPos", gLightPos);
     gShader.setVec3("lightColor", glm::vec3(1.0f, 1.0f, 1.0f));
 
-    // 바닥
-    drawBox(glm::vec3(0.0f, -0.1f, 0.0f), glm::vec3(20.0f, 0.2f, 20.0f), 0.0f, glm::vec3(0.5f, 0.5f, 0.45f));
     // 캐릭터 (두 화면 모두 두 캐릭터를 다 그림 - 서로 보여야 하니까)
     fireboy.draw(gShader, gCube);
     watergirl.draw(gShader, gCube);
@@ -56,7 +54,7 @@ void drawScene(const Camera& cam, float aspect, const Character& fireboy, const 
     drawBox(glm::vec3(-2.0f, 0.01f, 4.0f), glm::vec3(3.0f, 0.05f, 2.0f), 0.0f, glm::vec3(1.0f, 0.4f, 0.0f));
     // 물 웅덩이 자리 (하늘색, 납작)
     drawBox(glm::vec3(2.0f, 0.01f, 4.0f), glm::vec3(3.0f, 0.05f, 2.0f), 0.0f, glm::vec3(0.2f, 0.6f, 1.0f));
-    // 상자, 블록, 발판, 레버, 스위치
+    // 바닥, 벽, 상자, 블록, 발판, 레버, 스위치
     level.draw(gShader, gCube);
 }
 
@@ -103,7 +101,7 @@ int main()
     watergirl.position = glm::vec3(2.0f, 0.0f, 0.0f);
 
     Level level;
-    level.buildTestLevel();   // 테스트용: 상자 1, 높은 턱 1, 노란 레버 → 노란 가로 발판, 보라 스위치 2 → 보라 엘리베이터
+    level.buildTestLevel();   // 테스트용: 바닥 + 바깥 벽, 상자 1, 높은 턱 1, 노란 레버 → 노란 가로 발판, 보라 스위치 2 → 보라 엘리베이터
 
     Camera fireCam;    // 왼쪽 화면
     Camera waterCam;   // 오른쪽 화면
@@ -136,9 +134,12 @@ int main()
         fireboy.update(deltaTime);
         watergirl.update(deltaTime);
 
-        // 카메라가 각 캐릭터를 따라감
+        // 카메라가 각 캐릭터를 따라감 + 벽이 사이에 있으면 벽 앞으로 당김
+        std::vector<AABB> cameraWalls = level.cameraBlockers();
         fireCam.follow(fireboy.position, fireboy.yaw);
+        fireCam.avoidWalls(cameraWalls);
         waterCam.follow(watergirl.position, watergirl.yaw);
+        waterCam.avoidWalls(cameraWalls);
 
         // 창 크기가 바뀌어도 맞도록 매 프레임 크기를 받아옴
         int width, height;

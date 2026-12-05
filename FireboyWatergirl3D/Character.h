@@ -41,14 +41,16 @@ struct Character
     //   forward/backward : 바라보는 방향으로 앞으로 / 뒷걸음질
     //   turnLeft/turnRight : 제자리에서 방향 바꾸기
     //   jump : 바닥(또는 상자·발판 위)에 있을 때 새로 누른 순간에만 점프
-    //   level : 맵 (상자, 블록, 발판),  other : 다른 캐릭터 (상자가 막히는지 / 같이 태워 갈지 판단)
+    //   level : 맵 (상자, 블록, 발판),  other : 다른 캐릭터 (서로 막힘, 상자가 막히는지 / 같이 태워 갈지 판단)
     void move(bool forward, bool backward, bool turnLeft, bool turnRight, bool jump, float deltaTime,
               Level& level, Character& other);
     void update(float deltaTime);                           // 매 프레임 호출: 애니메이션 진행
     void draw(const Shader& shader, const Mesh& cube) const;  // 매 프레임 호출: 그리기
 
 private:
-    // 한 축(0 = x, 2 = z)으로 이동하고 벽/발판/상자와 부딪히면 처리 (move에서 사용)
+    // 한 축(0 = x, 1 = y, 2 = z)으로 이동하고 겹친 물체가 있으면 그 면에 붙임 (move에서 x → z → y 순서로 사용)
     void moveAlongAxis(int axis, float delta, bool canPush, Level& level, Character& other);
+    // 다른 캐릭터 머리 위로 떨어져 겹쳤으면 옆으로 밀어냄 (머리 위에는 서지 못함)
+    void slideOffFrom(Character& other, Level& level, float deltaTime);
 };
 
