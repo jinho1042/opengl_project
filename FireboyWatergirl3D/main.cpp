@@ -9,12 +9,14 @@
 #include "Mesh.h"
 #include "Camera.h"
 #include "Character.h"
+#include "Level.h"
 
 // ---------------------------------------------------------------
 // 2단계: 바닥 + 파이어보이 + 워터걸 (계층 모델)
 // 화면 왼쪽 = 파이어보이 카메라, 오른쪽 = 워터걸 카메라
 // 조작: 파이어보이 = W/S 앞뒤, A/D 회전, Space 점프
 //       워터걸     = ↑/↓ 앞뒤, ←/→ 회전, 오른쪽 Shift 점프
+// 맵 물체(상자, 블록, 발판, 레버, 스위치)는 Level.h / Level.cpp
 // ---------------------------------------------------------------
 
 Shader gShader;
@@ -36,7 +38,7 @@ void drawBox(const glm::vec3& pos, const glm::vec3& size, float rotY, const glm:
 }
 
 // 장면 전체 그리기 (화면 반쪽마다 한 번씩 호출됨)
-void drawScene(const Camera& cam, float aspect, const Character& fireboy, const Character& watergirl, const Box& box)
+void drawScene(const Camera& cam, float aspect, const Character& fireboy, const Character& watergirl, const Level& level)
 {
     gShader.use();
     gShader.setMat4("view", cam.viewMatrix());
@@ -54,8 +56,8 @@ void drawScene(const Camera& cam, float aspect, const Character& fireboy, const 
     drawBox(glm::vec3(-2.0f, 0.01f, 4.0f), glm::vec3(3.0f, 0.05f, 2.0f), 0.0f, glm::vec3(1.0f, 0.4f, 0.0f));
     // 물 웅덩이 자리 (하늘색, 납작)
     drawBox(glm::vec3(2.0f, 0.01f, 4.0f), glm::vec3(3.0f, 0.05f, 2.0f), 0.0f, glm::vec3(0.2f, 0.6f, 1.0f));
-    // 밀 수 있는 상자 (갈색) - position이 바닥면 가운데라서 반 높이만큼 올려서 그림
-    drawBox(box.position + glm::vec3(0.0f, box.size * 0.5f, 0.0f), glm::vec3(box.size), 0.0f, glm::vec3(0.55f, 0.35f, 0.15f));
+    // 상자, 블록, 발판, 레버, 스위치
+    level.draw(gShader, gCube);
 }
 
 int main()
@@ -100,8 +102,8 @@ int main()
     watergirl.type = CharacterType::Water;
     watergirl.position = glm::vec3(2.0f, 0.0f, 0.0f);
 
-    Box box;   // 테스트용 상자 하나 (용암/물 웅덩이 너머 정면)
-    box.position = glm::vec3(0.0f, 0.0f, 7.0f);
+    Level level;
+    level.buildTestLevel();   // 테스트용: 상자 1, 높은 턱 1, 노란 레버 → 노란 가로 발판, 보라 스위치 2 → 보라 엘리베이터
 
     Camera fireCam;    // 왼쪽 화면
     Camera waterCam;   // 오른쪽 화면
@@ -123,10 +125,13 @@ int main()
         auto pressed = [window](int key) { return glfwGetKey(window, key) == GLFW_PRESS; };
         fireboy.move(pressed(GLFW_KEY_W), pressed(GLFW_KEY_S),
                      pressed(GLFW_KEY_A), pressed(GLFW_KEY_D),
-                     pressed(GLFW_KEY_SPACE), deltaTime, box, watergirl);
+                     pressed(GLFW_KEY_SPACE), deltaTime, level, watergirl);
         watergirl.move(pressed(GLFW_KEY_UP), pressed(GLFW_KEY_DOWN),
                        pressed(GLFW_KEY_LEFT), pressed(GLFW_KEY_RIGHT),
-                       pressed(GLFW_KEY_RIGHT_SHIFT), deltaTime, box, fireboy);
+                       pressed(GLFW_KEY_RIGHT_SHIFT), deltaTime, level, fireboy);
+
+        // 레버 / 스위치 → 발판 이동 → 상자 중력
+        level.update(deltaTime, fireboy, watergirl);
 
         fireboy.update(deltaTime);
         watergirl.update(deltaTime);
@@ -152,11 +157,11 @@ int main()
 
         // 왼쪽 절반: 파이어보이 시점
         glViewport(0, 0, halfWidth, height);
-        drawScene(fireCam, aspect, fireboy, watergirl, box);
+        drawScene(fireCam, aspect, fireboy, watergirl, level);
 
         // 오른쪽 절반: 워터걸 시점
         glViewport(halfWidth, 0, width - halfWidth, height);
-        drawScene(waterCam, aspect, fireboy, watergirl, box);
+        drawScene(waterCam, aspect, fireboy, watergirl, level);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

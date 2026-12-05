@@ -1,6 +1,7 @@
 ﻿#include "Character.h"
 #include "Shader.h"
 #include "Mesh.h"
+#include "Level.h"
 #include <gl/glm/gtc/matrix_transform.hpp>
 #include <cmath>
 
@@ -20,49 +21,46 @@ static const float TURN_SPEED = 3.14159265f;   // 회전 속도 (초당 라디�
 static const float JUMP_SPEED = 9.4f;          // 점프 순간 위로 속도 (높이 약 2.2칸, 상자 위로 올라갈 수 있게)
 static const float GRAVITY = 20.0f;            // 중력 가속도
 
-// ---------------- 상자 충돌 ----------------
-static const float BODY_HALF = 0.35f;    // 충돌용 캐릭터 발바닥 반폭 (방향과 상관없이 정사각형으로 취급)
-static const float PUSH_FACTOR = 0.5f;   // 상자를 밀 때 속도 비율 (걷기의 절반)
+// ---------------- 충돌 ----------------
+static const float PUSH_FACTOR = 0.5f;   // 상자 / 레버를 밀 때 속도 비율 (걷기의 절반)
+static const float STEP_UP = 0.3f;       // 이 높이 이하의 턱은 걸어서 올라감 (엘리베이터 바닥 등)
 static const float EPS = 0.001f;         // 면에 딱 붙어 있을 때 겹친 걸로 잘못 판단하지 않도록 여유
 
-// 캐릭터 발바닥과 상자 바닥면이 위에서 봤을 때(xz) 겹치는지
-static bool overlapXZ(const glm::vec3& charPos, const Box& box)
-{
-    float reach = box.size * 0.5f + BODY_HALF - EPS;
-    return fabsf(charPos.x - box.position.x) < reach && fabsf(charPos.z - box.position.z) < reach;
-}
-
-// 캐릭터 발이 상자 윗면보다 아래인지 (= 옆면에 부딪히는 높이)
-static bool belowBoxTop(const Character& c, const Box& box)
-{
-    return c.position.y < box.position.y + box.size - EPS;
-}
-
-// 한 축(axis 0 = x, 2 = z)으로 delta만큼 이동하고 상자와 부딪히면 처리
-//   canPush 이면 상자를 그 축 방향으로 밀고, 아니면 상자 면에서 멈춤
-//   x, z를 따로 처리하므로 비스듬히 부딪히면 상자 옆면을 타고 미끄러짐
-static void moveAlongAxis(Character& self, int axis, float delta, bool canPush, Box& box, Character& other)
+// 한 축(axis 0 = x, 2 = z)으로 delta만큼 이동하고 벽/발판/레버/상자와 부딪히면 처리
+//   상자와 레버 손잡이는 canPush 이면 그 축 방향으로 밀고, 아니면 면에서 멈춤
+//   x, z를 따로 처리하므로 비스듬히 부딪히면 옆면을 타고 미끄러짐
+void Character::moveAlongAxis(int axis, float delta, bool canPush, Level& level, Character& other)
 {
     if (delta == 0.0f) return;
-    self.position[axis] += delta;
-    if (!belowBoxTop(self, box) || !overlapXZ(self.position, box)) return;   // 안 부딪힘
+    position[axis] += delta;
 
-    if (canPush) {
-        float boxDelta = delta * PUSH_FACTOR;
-        Box moved = box;
-        moved.position[axis] += boxDelta;
-        // 밀려난 자리에 다른 캐릭터가 (상자 위가 아니라 옆에) 있으면 못 밈
-        bool blocked = belowBoxTop(other, moved) && overlapXZ(other.position, moved);
-        if (!blocked) {
-            box.position[axis] += boxDelta;
-            if (other.onBox) other.position[axis] += boxDelta;   // 위에 탄 캐릭터도 같이 이동
-        }
+    // 부딪혔는지: 3D로 겹치고, 걸어서 올라갈 수 있는 낮은 턱이 아닐 때
+    auto hits = [&](const AABB& s) {
+        if (!overlap3D(characterAABB(position), s)) return false;
+        if (onGround && s.max.y <= position.y + STEP_UP) return false;
+        return true;
+    };
+    // 부딪힌 면에 딱 붙임 (안으로 파고들지 않게)
+    auto snapTo = [&](const AABB& s) {
+        position[axis] = (delta > 0.0f) ? s.min[axis] - CHAR_HALF : s.max[axis] + CHAR_HALF;
+    };
+
+    // 벽, 발판, 레버 받침
+    for (const AABB& w : level.walls())
+        if (hits(w)) snapTo(w);
+
+    // 레버 손잡이: 레버 축 방향으로 밀면 손잡이가 같이 기울어짐 (중간을 넘기면 반대쪽으로 넘어감)
+    for (Lever& lever : level.levers) {
+        if (!hits(leverHandleAABB(lever))) continue;
+        if (canPush && axis == lever.axis) level.pushLever(lever, delta * PUSH_FACTOR);
+        snapTo(leverHandleAABB(lever));
     }
 
-    // 캐릭터는 상자 면에 딱 붙임 (상자 안으로 파고들지 않게)
-    float reach = box.size * 0.5f + BODY_HALF;
-    float side = (delta > 0.0f) ? -1.0f : 1.0f;   // 캐릭터가 상자의 어느 쪽에 있는지
-    self.position[axis] = box.position[axis] + side * reach;
+    // 상자: 밀 수 있으면 밀어 보고, 그다음 면에 붙임
+    if (hits(level.box.bounds())) {
+        if (canPush) level.pushBox(axis, delta * PUSH_FACTOR, other);
+        snapTo(level.box.bounds());
+    }
 }
 
 // 부모 행렬 * scale 로 큐브 하나 그리기
@@ -75,7 +73,7 @@ static void drawPart(const Shader& shader, const Mesh& cube,
 }
 
 void Character::move(bool forward, bool backward, bool turnLeft, bool turnRight, bool jump, float deltaTime,
-                     Box& box, Character& other)
+                     Level& level, Character& other)
 {
     // 1. 방향 바꾸기: yaw가 커지면 화면 기준 왼쪽으로 돈다
     if (turnLeft)  yaw += TURN_SPEED * deltaTime;
@@ -90,19 +88,18 @@ void Character::move(bool forward, bool backward, bool turnLeft, bool turnRight,
     isMoving = (speed != 0.0f);
     movingBackward = (speed < 0.0f);
 
-    // 3. 이동 + 상자 충돌 (x, z 따로) - 땅에 서서 앞으로 걸을 때만 상자를 밂
+    // 3. 이동 + 충돌 (x, z 따로) - 땅에 서서 앞으로 걸을 때만 상자를 밂
     bool canPush = onGround && speed > 0.0f;
     glm::vec3 step = dir * speed * deltaTime;
-    moveAlongAxis(*this, 0, step.x, canPush, box, other);
-    moveAlongAxis(*this, 2, step.z, canPush, box, other);
+    moveAlongAxis(0, step.x, canPush, level, other);
+    moveAlongAxis(2, step.z, canPush, level, other);
 
-    // 4. 발밑 높이: 상자 위에 있으면 상자 윗면, 아니면 바닥(0)
-    float boxTop = box.position.y + box.size;
-    float groundY = 0.0f;
-    if (overlapXZ(position, box) && !belowBoxTop(*this, box)) groundY = boxTop;
-
-    // 상자 끝에서 걸어 나가면 떨어지기 시작
-    if (onGround && position.y > groundY + EPS) onGround = false;
+    // 4. 서 있을 때: 낮은 턱이면 올라서고, 발밑이 비면 떨어지기 시작
+    if (onGround) {
+        float groundY = level.groundHeight(characterAABB(position), position.y + STEP_UP, true);
+        if (groundY > position.y)            position.y = groundY;
+        else if (position.y > groundY + EPS) onGround = false;
+    }
 
     // 5. 점프: 서 있고, 이번 프레임에 새로 눌렀을 때만
     if (jump && !jumpHeld && onGround) {
@@ -111,17 +108,28 @@ void Character::move(bool forward, bool backward, bool turnLeft, bool turnRight,
     }
     jumpHeld = jump;
 
-    // 6. 중력 + 착지
+    // 6. 중력 + 머리 부딪힘 + 착지
     if (!onGround) {
+        AABB body = characterAABB(position);
         velocity.y -= GRAVITY * deltaTime;
-        position.y += velocity.y * deltaTime;
-        if (position.y <= groundY) {
-            position.y = groundY;
+        float newY = position.y + velocity.y * deltaTime;
+
+        if (velocity.y > 0.0f) {   // 올라가는 중: 머리 위 발판/블록에 부딪히면 멈춤
+            float ceiling = level.ceilingHeight(body, position.y + CHAR_HEIGHT - EPS);
+            if (newY + CHAR_HEIGHT > ceiling) {
+                newY = ceiling - CHAR_HEIGHT;
+                velocity.y = 0.0f;
+            }
+        }
+        // 착지: 지금 발 높이보다 아래에 있는 윗면 중 가장 높은 곳
+        float groundY = level.groundHeight(body, position.y + EPS, true);
+        if (newY <= groundY) {
+            newY = groundY;
             velocity.y = 0.0f;
             onGround = true;
         }
+        position.y = newY;
     }
-    onBox = onGround && groundY > 0.0f;
 }
 
 void Character::update(float deltaTime)
