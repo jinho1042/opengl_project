@@ -1,19 +1,19 @@
-#include "Character.h"
+ï»¿#include "Character.h"
 #include "Shader.h"
 #include "Mesh.h"
 #include <gl/glm/gtc/matrix_transform.hpp>
 #include <cmath>
 
-// ---------------- ¸ö Ä¡¼ö (¹ß¹Ù´Ú = y 0 ±âÁØ) ----------------
+// ---------------- ëª¸ ì¹˜ìˆ˜ (ë°œë°”ë‹¥ = y 0 ê¸°ì¤€) ----------------
 static const float LEG_LENGTH = 0.6f;
 static const float TORSO_HEIGHT = 0.6f;
 static const float HEAD_SIZE = 0.45f;
 static const float ARM_LENGTH = 0.55f;
 
-static const float WALK_SPEED = 8.0f;    // ÆÈ´Ù¸® Èçµå´Â ¼Óµµ
-static const float MAX_SWING = 0.7f;    // ÃÖ´ë Èçµé¸² °¢µµ (¶óµğ¾È, ¾à 40µµ)
+static const float WALK_SPEED = 8.0f;    // íŒ”ë‹¤ë¦¬ í”ë“œëŠ” ì†ë„
+static const float MAX_SWING = 0.7f;    // ìµœëŒ€ í”ë“¤ë¦¼ ê°ë„ (ë¼ë””ì•ˆ, ì•½ 40ë„)
 
-// ºÎ¸ğ Çà·Ä * scale ·Î Å¥ºê ÇÏ³ª ±×¸®±â
+// ë¶€ëª¨ í–‰ë ¬ * scale ë¡œ íë¸Œ í•˜ë‚˜ ê·¸ë¦¬ê¸°
 static void drawPart(const Shader& shader, const Mesh& cube,
     const glm::mat4& matrix, const glm::vec3& size, const glm::vec3& color)
 {
@@ -24,7 +24,7 @@ static void drawPart(const Shader& shader, const Mesh& cube,
 
 void Character::update(float deltaTime)
 {
-    // ¿òÁ÷ÀÌ¸é Èçµé¸²À» 1±îÁö, ¸ØÃß¸é 0±îÁö ºÎµå·´°Ô (°©ÀÚ±â ¶Ò ¸ØÃßÁö ¾Êµµ·Ï)
+    // ì›€ì§ì´ë©´ í”ë“¤ë¦¼ì„ 1ê¹Œì§€, ë©ˆì¶”ë©´ 0ê¹Œì§€ ë¶€ë“œëŸ½ê²Œ (ê°‘ìê¸° ëš ë©ˆì¶”ì§€ ì•Šë„ë¡)
     float target = isMoving ? 1.0f : 0.0f;
     float changeSpeed = 6.0f;
     if (swingAmount < target) swingAmount = fminf(target, swingAmount + changeSpeed * deltaTime);
@@ -35,48 +35,48 @@ void Character::update(float deltaTime)
 
 void Character::draw(const Shader& shader, const Mesh& cube) const
 {
-    // Ä³¸¯ÅÍº° »ö
+    // ìºë¦­í„°ë³„ ìƒ‰
     glm::vec3 bodyColor, darkColor, accent1, accent2;
     if (type == CharacterType::Fire) {
         bodyColor = glm::vec3(0.95f, 0.35f, 0.10f);
         darkColor = glm::vec3(0.55f, 0.15f, 0.05f);
-        accent1 = glm::vec3(1.00f, 0.60f, 0.05f);   // ºÒ²É (ÁÖÈ²)
-        accent2 = glm::vec3(1.00f, 0.90f, 0.20f);   // ºÒ²É (³ë¶û)
+        accent1 = glm::vec3(1.00f, 0.60f, 0.05f);   // ë¶ˆê½ƒ (ì£¼í™©)
+        accent2 = glm::vec3(1.00f, 0.90f, 0.20f);   // ë¶ˆê½ƒ (ë…¸ë‘)
     }
     else {
         bodyColor = glm::vec3(0.20f, 0.55f, 0.95f);
         darkColor = glm::vec3(0.08f, 0.25f, 0.55f);
-        accent1 = glm::vec3(0.45f, 0.80f, 1.00f);   // ¹°¹æ¿ï ¸Ó¸®
+        accent1 = glm::vec3(0.45f, 0.80f, 1.00f);   // ë¬¼ë°©ìš¸ ë¨¸ë¦¬
         accent2 = glm::vec3(0.70f, 0.92f, 1.00f);
     }
     const glm::vec3 eyeColor(0.05f, 0.05f, 0.05f);
 
-    // Èçµé¸² °¢µµ: sin À¸·Î ¾ÕµÚ ¿Õº¹
+    // í”ë“¤ë¦¼ ê°ë„: sin ìœ¼ë¡œ ì•ë’¤ ì™•ë³µ
     float swing = sinf(animTime * WALK_SPEED) * MAX_SWING * swingAmount;
-    // °ÉÀ» ¶§ ¸öÀÌ »ìÂ¦ À§¾Æ·¡·Î (¹ßÀÌ ¶¥À» ¹âÀ» ¶§¸¶´Ù)
+    // ê±¸ì„ ë•Œ ëª¸ì´ ì‚´ì§ ìœ„ì•„ë˜ë¡œ (ë°œì´ ë•…ì„ ë°Ÿì„ ë•Œë§ˆë‹¤)
     float bob = fabsf(sinf(animTime * WALK_SPEED)) * 0.05f * swingAmount;
 
-    // ===== 1. ·çÆ®: Ä³¸¯ÅÍ ÀüÃ¼ À§Ä¡ + ¹æÇâ =====
+    // ===== 1. ë£¨íŠ¸: ìºë¦­í„° ì „ì²´ ìœ„ì¹˜ + ë°©í–¥ =====
     glm::mat4 root(1.0f);
     root = glm::translate(root, position);
     root = glm::rotate(root, yaw, glm::vec3(0.0f, 1.0f, 0.0f));
 
-    // ===== 2. ¸öÅë (·çÆ®ÀÇ ÀÚ½Ä) - ¸öÅë °¡¿îµ¥¸¦ ±âÁØÁ¡À¸·Î =====
+    // ===== 2. ëª¸í†µ (ë£¨íŠ¸ì˜ ìì‹) - ëª¸í†µ ê°€ìš´ë°ë¥¼ ê¸°ì¤€ì ìœ¼ë¡œ =====
     glm::mat4 torso = glm::translate(root, glm::vec3(0.0f, LEG_LENGTH + TORSO_HEIGHT * 0.5f + bob, 0.0f));
     drawPart(shader, cube, torso, glm::vec3(0.6f, TORSO_HEIGHT, 0.35f), bodyColor);
 
-    // ===== 3. ¸Ó¸® (¸öÅëÀÇ ÀÚ½Ä) =====
+    // ===== 3. ë¨¸ë¦¬ (ëª¸í†µì˜ ìì‹) =====
     glm::mat4 head = glm::translate(torso, glm::vec3(0.0f, TORSO_HEIGHT * 0.5f + HEAD_SIZE * 0.5f, 0.0f));
     drawPart(shader, cube, head, glm::vec3(HEAD_SIZE), bodyColor);
 
-    // ´« (¸Ó¸®ÀÇ ÀÚ½Ä) - ¾ÕÂÊ(+z) ¸é¿¡ ºÙÀÓ
+    // ëˆˆ (ë¨¸ë¦¬ì˜ ìì‹) - ì•ìª½(+z) ë©´ì— ë¶™ì„
     float eyeZ = HEAD_SIZE * 0.5f + 0.01f;
     drawPart(shader, cube, glm::translate(head, glm::vec3(-0.1f, 0.03f, eyeZ)), glm::vec3(0.08f, 0.12f, 0.02f), eyeColor);
     drawPart(shader, cube, glm::translate(head, glm::vec3(0.1f, 0.03f, eyeZ)), glm::vec3(0.08f, 0.12f, 0.02f), eyeColor);
 
-    // ¸Ó¸® Àå½Ä (¸Ó¸®ÀÇ ÀÚ½Ä)
+    // ë¨¸ë¦¬ ì¥ì‹ (ë¨¸ë¦¬ì˜ ìì‹)
     if (type == CharacterType::Fire) {
-        // ºÒ²É: 45µµ µ¹¸° Å¥ºê 3°³¸¦ À§·Î ½×À½
+        // ë¶ˆê½ƒ: 45ë„ ëŒë¦° íë¸Œ 3ê°œë¥¼ ìœ„ë¡œ ìŒ“ìŒ
         glm::mat4 flame = glm::translate(head, glm::vec3(0.0f, HEAD_SIZE * 0.5f + 0.1f, 0.0f));
         flame = glm::rotate(flame, glm::radians(45.0f), glm::vec3(0.0f, 1.0f, 0.0f));
         drawPart(shader, cube, flame, glm::vec3(0.32f, 0.2f, 0.32f), accent1);
@@ -86,7 +86,7 @@ void Character::draw(const Shader& shader, const Mesh& cube) const
         drawPart(shader, cube, flame, glm::vec3(0.09f, 0.14f, 0.09f), accent2);
     }
     else {
-        // ¹°¹æ¿ï ¸Ó¸®: À§¿¡ ³³ÀÛÇÑ Å¥ºê + µÚ·Î ´Ã¾îÁø ¸Ó¸®Ä«¶ô
+        // ë¬¼ë°©ìš¸ ë¨¸ë¦¬: ìœ„ì— ë‚©ì‘í•œ íë¸Œ + ë’¤ë¡œ ëŠ˜ì–´ì§„ ë¨¸ë¦¬ì¹´ë½
         glm::mat4 drop = glm::translate(head, glm::vec3(0.0f, HEAD_SIZE * 0.5f + 0.06f, -0.02f));
         drawPart(shader, cube, drop, glm::vec3(0.5f, 0.12f, 0.5f), accent1);
         glm::mat4 tail = glm::translate(head, glm::vec3(0.0f, -0.02f, -HEAD_SIZE * 0.5f - 0.06f));
@@ -94,20 +94,20 @@ void Character::draw(const Shader& shader, const Mesh& cube) const
         drawPart(shader, cube, glm::translate(tail, glm::vec3(0.0f, -0.12f, 0.0f)), glm::vec3(0.3f, 0.4f, 0.1f), accent2);
     }
 
-    // ===== 4. ÆÈ (¸öÅëÀÇ ÀÚ½Ä) - ¾î±ú¸¦ ÃàÀ¸·Î È¸Àü =====
-    // ¼ø¼­: ¾î±ú À§Ä¡·Î ÀÌµ¿ ¡æ È¸Àü ¡æ ÆÈ ±æÀÌ Àı¹İ¸¸Å­ ¾Æ·¡·Î ¡æ Å©±â
-    // (È¸ÀüÇÏ±â Àü¿¡ ÃàÀ» ¾î±ú·Î ¿Å°Ü¾ß ¾î±ú¿¡ ºÙ¾î¼­ µ·´Ù)
+    // ===== 4. íŒ” (ëª¸í†µì˜ ìì‹) - ì–´ê¹¨ë¥¼ ì¶•ìœ¼ë¡œ íšŒì „ =====
+    // ìˆœì„œ: ì–´ê¹¨ ìœ„ì¹˜ë¡œ ì´ë™ â†’ íšŒì „ â†’ íŒ” ê¸¸ì´ ì ˆë°˜ë§Œí¼ ì•„ë˜ë¡œ â†’ í¬ê¸°
+    // (íšŒì „í•˜ê¸° ì „ì— ì¶•ì„ ì–´ê¹¨ë¡œ ì˜®ê²¨ì•¼ ì–´ê¹¨ì— ë¶™ì–´ì„œ ëˆë‹¤)
     for (int side = -1; side <= 1; side += 2) {
         glm::mat4 arm = glm::translate(torso, glm::vec3(side * 0.4f, TORSO_HEIGHT * 0.5f - 0.05f, 0.0f));
-        arm = glm::rotate(arm, swing * side, glm::vec3(1.0f, 0.0f, 0.0f));    // ¿ŞÆÈ, ¿À¸¥ÆÈ ¹İ´ë·Î
+        arm = glm::rotate(arm, swing * side, glm::vec3(1.0f, 0.0f, 0.0f));    // ì™¼íŒ”, ì˜¤ë¥¸íŒ” ë°˜ëŒ€ë¡œ
         arm = glm::translate(arm, glm::vec3(0.0f, -ARM_LENGTH * 0.5f, 0.0f));
         drawPart(shader, cube, arm, glm::vec3(0.18f, ARM_LENGTH, 0.18f), bodyColor);
     }
 
-    // ===== 5. ´Ù¸® (¸öÅëÀÇ ÀÚ½Ä) - ¾ûµ¢ÀÌ¸¦ ÃàÀ¸·Î È¸Àü =====
+    // ===== 5. ë‹¤ë¦¬ (ëª¸í†µì˜ ìì‹) - ì—‰ë©ì´ë¥¼ ì¶•ìœ¼ë¡œ íšŒì „ =====
     for (int side = -1; side <= 1; side += 2) {
         glm::mat4 leg = glm::translate(torso, glm::vec3(side * 0.15f, -TORSO_HEIGHT * 0.5f, 0.0f));
-        leg = glm::rotate(leg, -swing * side, glm::vec3(1.0f, 0.0f, 0.0f));   // °°Àº ÂÊ ÆÈ°ú ¹İ´ë·Î
+        leg = glm::rotate(leg, -swing * side, glm::vec3(1.0f, 0.0f, 0.0f));   // ê°™ì€ ìª½ íŒ”ê³¼ ë°˜ëŒ€ë¡œ
         leg = glm::translate(leg, glm::vec3(0.0f, -LEG_LENGTH * 0.5f, 0.0f));
         drawPart(shader, cube, leg, glm::vec3(0.22f, LEG_LENGTH, 0.24f), darkColor);
     }

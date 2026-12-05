@@ -1,20 +1,20 @@
-#pragma once
+ï»¿#pragma once
 #include <gl/glm/glm.hpp>
 
-// Ä³¸¯ÅÍ µÚ¿¡¼­ µû¶ó´Ù´Ï´Â 3ÀÎÄª Ä«¸Ş¶ó
-// ¸Å ÇÁ·¹ÀÓ follow()·Î Ä³¸¯ÅÍ À§Ä¡¿Í ¹Ù¶óº¸´Â ¹æÇâÀ» ³Ñ°ÜÁÖ¸é µÈ´Ù
+// ìºë¦­í„° ë’¤ì—ì„œ ë”°ë¼ë‹¤ë‹ˆëŠ” 3ì¸ì¹­ ì¹´ë©”ë¼
+// ë§¤ í”„ë ˆì„ follow()ë¡œ ìºë¦­í„° ìœ„ì¹˜ì™€ ë°”ë¼ë³´ëŠ” ë°©í–¥ì„ ë„˜ê²¨ì£¼ë©´ ëœë‹¤
 struct Camera
 {
-    glm::vec3 target = glm::vec3(0.0f);   // ¹Ù¶óº¼ Ä³¸¯ÅÍ À§Ä¡
-    float yaw = 0.0f;                     // Ä³¸¯ÅÍ°¡ ¹Ù¶óº¸´Â ¹æÇâ (¶óµğ¾È, 0ÀÌ¸é +zÂÊ)
-    float distance = 6.0f;                // Ä³¸¯ÅÍ µÚ·Î ¾ó¸¶³ª ¶³¾îÁúÁö
-    float height = 3.0f;                  // Ä³¸¯ÅÍº¸´Ù ¾ó¸¶³ª À§¿¡ ÀÖÀ»Áö
-    float fov = 45.0f;                    // ½Ã¾ß°¢ (µµ)
+    glm::vec3 target = glm::vec3(0.0f);   // ë°”ë¼ë³¼ ìºë¦­í„° ìœ„ì¹˜
+    float yaw = 0.0f;                     // ìºë¦­í„°ê°€ ë°”ë¼ë³´ëŠ” ë°©í–¥ (ë¼ë””ì•ˆ, 0ì´ë©´ +zìª½)
+    float distance = 6.0f;                // ìºë¦­í„° ë’¤ë¡œ ì–¼ë§ˆë‚˜ ë–¨ì–´ì§ˆì§€
+    float height = 3.0f;                  // ìºë¦­í„°ë³´ë‹¤ ì–¼ë§ˆë‚˜ ìœ„ì— ìˆì„ì§€
+    float fov = 45.0f;                    // ì‹œì•¼ê° (ë„)
 
     void follow(const glm::vec3& characterPos, float characterYaw);
 
-    glm::vec3 eyePosition() const;               // Ä«¸Ş¶ó ½ÇÁ¦ À§Ä¡ (Á¶¸í °è»ê¿¡ ÇÊ¿ä)
-    glm::mat4 viewMatrix() const;                // ºä º¯È¯
-    glm::mat4 projectionMatrix(float aspect) const;   // Åõ¿µ º¯È¯ (aspect = ºäÆ÷Æ® ³Êºñ / ³ôÀÌ)
+    glm::vec3 eyePosition() const;               // ì¹´ë©”ë¼ ì‹¤ì œ ìœ„ì¹˜ (ì¡°ëª… ê³„ì‚°ì— í•„ìš”)
+    glm::mat4 viewMatrix() const;                // ë·° ë³€í™˜
+    glm::mat4 projectionMatrix(float aspect) const;   // íˆ¬ì˜ ë³€í™˜ (aspect = ë·°í¬íŠ¸ ë„ˆë¹„ / ë†’ì´)
 };
 #pragma once

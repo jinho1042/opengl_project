@@ -1,19 +1,19 @@
-#pragma once
+ï»¿#pragma once
 #include <GL/glew.h>
 #include <gl/glm/glm.hpp>
 
-// ¼ÎÀÌ´õ ÇÁ·Î±×·¥ ÇÏ³ª¸¦ ´ã´Â Å¬·¡½º
-// »ç¿ë¹ı: shader.load("shaders/vertex.glsl", "shaders/fragment.glsl");
+// ì…°ì´ë” í”„ë¡œê·¸ë¨ í•˜ë‚˜ë¥¼ ë‹´ëŠ” í´ë˜ìŠ¤
+// ì‚¬ìš©ë²•: shader.load("shaders/vertex.glsl", "shaders/fragment.glsl");
 //         shader.use();  shader.setMat4("model", m);
 class Shader
 {
 public:
     GLuint id = 0;
 
-    bool load(const char* vertexPath, const char* fragmentPath);   // ÆÄÀÏ ÀĞ±â + ÄÄÆÄÀÏ + ¸µÅ©
+    bool load(const char* vertexPath, const char* fragmentPath);   // íŒŒì¼ ì½ê¸° + ì»´íŒŒì¼ + ë§í¬
     void use() const;
 
-    // ¼ÎÀÌ´õÀÇ uniform º¯¼ö¿¡ °ª º¸³»±â
+    // ì…°ì´ë”ì˜ uniform ë³€ìˆ˜ì— ê°’ ë³´ë‚´ê¸°
     void setMat4(const char* name, const glm::mat4& value) const;
     void setVec3(const char* name, const glm::vec3& value) const;
     void setFloat(const char* name, float value) const;

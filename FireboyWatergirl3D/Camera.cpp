@@ -1,4 +1,4 @@
-#include "Camera.h"
+ï»¿#include "Camera.h"
 #include <gl/glm/gtc/matrix_transform.hpp>
 #include <cmath>
 
@@ -10,15 +10,15 @@ void Camera::follow(const glm::vec3& characterPos, float characterYaw)
 
 glm::vec3 Camera::eyePosition() const
 {
-    // Ä³¸¯ÅÍ ¾ÕÂÊ ¹æÇâ = (sin(yaw), 0, cos(yaw))
-    // Ä«¸Ş¶ó´Â ±× ¹İ´ëÂÊ(µÚ)À¸·Î distance¸¸Å­, À§·Î height¸¸Å­
+    // ìºë¦­í„° ì•ìª½ ë°©í–¥ = (sin(yaw), 0, cos(yaw))
+    // ì¹´ë©”ë¼ëŠ” ê·¸ ë°˜ëŒ€ìª½(ë’¤)ìœ¼ë¡œ distanceë§Œí¼, ìœ„ë¡œ heightë§Œí¼
     glm::vec3 forward(sinf(yaw), 0.0f, cosf(yaw));
     return target - forward * distance + glm::vec3(0.0f, height, 0.0f);
 }
 
 glm::mat4 Camera::viewMatrix() const
 {
-    // Ä³¸¯ÅÍ ¹ß¹ØÀÌ ¾Æ´Ï¶ó ¸Ó¸®Âë(À§·Î 1)À» ¹Ù¶óº¸°Ô
+    // ìºë¦­í„° ë°œë°‘ì´ ì•„ë‹ˆë¼ ë¨¸ë¦¬ì¯¤(ìœ„ë¡œ 1)ì„ ë°”ë¼ë³´ê²Œ
     glm::vec3 lookAtPoint = target + glm::vec3(0.0f, 1.0f, 0.0f);
     return glm::lookAt(eyePosition(), lookAtPoint, glm::vec3(0.0f, 1.0f, 0.0f));
 }

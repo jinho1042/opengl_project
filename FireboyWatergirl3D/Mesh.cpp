@@ -1,4 +1,4 @@
-#include "Mesh.h"
+ï»¿#include "Mesh.h"
 
 void Mesh::draw() const
 {
@@ -9,46 +9,46 @@ void Mesh::draw() const
 
 Mesh createCube()
 {
-    // ¸é 6°³ ¡¿ »ï°¢Çü 2°³ ¡¿ Á¤Á¡ 3°³ = 36°³
-    // Á¶¸í °è»êÀ» À§ÇØ ¸é¸¶´Ù ¹ı¼±À» µû·Î µĞ´Ù (±×·¡¼­ Á¤Á¡À» °øÀ¯ÇÏÁö ¾ÊÀ½)
+    // ë©´ 6ê°œ Ã— ì‚¼ê°í˜• 2ê°œ Ã— ì •ì  3ê°œ = 36ê°œ
+    // ì¡°ëª… ê³„ì‚°ì„ ìœ„í•´ ë©´ë§ˆë‹¤ ë²•ì„ ì„ ë”°ë¡œ ë‘”ë‹¤ (ê·¸ë˜ì„œ ì •ì ì„ ê³µìœ í•˜ì§€ ì•ŠìŒ)
     const float v[] = {
-        //  À§Ä¡(x, y, z)         ¹ı¼±(nx, ny, nz)      ÅØ½ºÃ³(u, v)
-        // µŞ¸é (-z)
+        //  ìœ„ì¹˜(x, y, z)         ë²•ì„ (nx, ny, nz)      í…ìŠ¤ì²˜(u, v)
+        // ë’·ë©´ (-z)
         -0.5f, -0.5f, -0.5f,   0.0f,  0.0f, -1.0f,   1.0f, 0.0f,
          0.5f,  0.5f, -0.5f,   0.0f,  0.0f, -1.0f,   0.0f, 1.0f,
          0.5f, -0.5f, -0.5f,   0.0f,  0.0f, -1.0f,   0.0f, 0.0f,
          0.5f,  0.5f, -0.5f,   0.0f,  0.0f, -1.0f,   0.0f, 1.0f,
         -0.5f, -0.5f, -0.5f,   0.0f,  0.0f, -1.0f,   1.0f, 0.0f,
         -0.5f,  0.5f, -0.5f,   0.0f,  0.0f, -1.0f,   1.0f, 1.0f,
-        // ¾Õ¸é (+z)
+        // ì•ë©´ (+z)
         -0.5f, -0.5f,  0.5f,   0.0f,  0.0f,  1.0f,   0.0f, 0.0f,
          0.5f, -0.5f,  0.5f,   0.0f,  0.0f,  1.0f,   1.0f, 0.0f,
          0.5f,  0.5f,  0.5f,   0.0f,  0.0f,  1.0f,   1.0f, 1.0f,
          0.5f,  0.5f,  0.5f,   0.0f,  0.0f,  1.0f,   1.0f, 1.0f,
         -0.5f,  0.5f,  0.5f,   0.0f,  0.0f,  1.0f,   0.0f, 1.0f,
         -0.5f, -0.5f,  0.5f,   0.0f,  0.0f,  1.0f,   0.0f, 0.0f,
-        // ¿ŞÂÊ ¸é (-x)
+        // ì™¼ìª½ ë©´ (-x)
         -0.5f,  0.5f,  0.5f,  -1.0f,  0.0f,  0.0f,   1.0f, 1.0f,
         -0.5f,  0.5f, -0.5f,  -1.0f,  0.0f,  0.0f,   0.0f, 1.0f,
         -0.5f, -0.5f, -0.5f,  -1.0f,  0.0f,  0.0f,   0.0f, 0.0f,
         -0.5f, -0.5f, -0.5f,  -1.0f,  0.0f,  0.0f,   0.0f, 0.0f,
         -0.5f, -0.5f,  0.5f,  -1.0f,  0.0f,  0.0f,   1.0f, 0.0f,
         -0.5f,  0.5f,  0.5f,  -1.0f,  0.0f,  0.0f,   1.0f, 1.0f,
-        // ¿À¸¥ÂÊ ¸é (+x)
+        // ì˜¤ë¥¸ìª½ ë©´ (+x)
          0.5f,  0.5f,  0.5f,   1.0f,  0.0f,  0.0f,   0.0f, 1.0f,
          0.5f, -0.5f, -0.5f,   1.0f,  0.0f,  0.0f,   1.0f, 0.0f,
          0.5f,  0.5f, -0.5f,   1.0f,  0.0f,  0.0f,   1.0f, 1.0f,
          0.5f, -0.5f, -0.5f,   1.0f,  0.0f,  0.0f,   1.0f, 0.0f,
          0.5f,  0.5f,  0.5f,   1.0f,  0.0f,  0.0f,   0.0f, 1.0f,
          0.5f, -0.5f,  0.5f,   1.0f,  0.0f,  0.0f,   0.0f, 0.0f,
-         // ¾Æ·§¸é (-y)
+         // ì•„ë«ë©´ (-y)
          -0.5f, -0.5f, -0.5f,   0.0f, -1.0f,  0.0f,   0.0f, 1.0f,
           0.5f, -0.5f, -0.5f,   0.0f, -1.0f,  0.0f,   1.0f, 1.0f,
           0.5f, -0.5f,  0.5f,   0.0f, -1.0f,  0.0f,   1.0f, 0.0f,
           0.5f, -0.5f,  0.5f,   0.0f, -1.0f,  0.0f,   1.0f, 0.0f,
          -0.5f, -0.5f,  0.5f,   0.0f, -1.0f,  0.0f,   0.0f, 0.0f,
          -0.5f, -0.5f, -0.5f,   0.0f, -1.0f,  0.0f,   0.0f, 1.0f,
-         // À­¸é (+y)
+         // ìœ—ë©´ (+y)
          -0.5f,  0.5f, -0.5f,   0.0f,  1.0f,  0.0f,   0.0f, 1.0f,
           0.5f,  0.5f,  0.5f,   0.0f,  1.0f,  0.0f,   1.0f, 0.0f,
           0.5f,  0.5f, -0.5f,   0.0f,  1.0f,  0.0f,   1.0f, 1.0f,
@@ -68,11 +68,11 @@ Mesh createCube()
     glBufferData(GL_ARRAY_BUFFER, sizeof(v), v, GL_STATIC_DRAW);
 
     const GLsizei stride = 8 * sizeof(float);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);                     // À§Ä¡
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);                     // ìœ„ì¹˜
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)(3 * sizeof(float)));   // ¹ı¼±
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)(3 * sizeof(float)));   // ë²•ì„ 
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*)(6 * sizeof(float)));   // ÅØ½ºÃ³ ÁÂÇ¥
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*)(6 * sizeof(float)));   // í…ìŠ¤ì²˜ ì¢Œí‘œ
     glEnableVertexAttribArray(2);
 
     glBindVertexArray(0);

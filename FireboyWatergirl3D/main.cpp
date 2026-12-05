@@ -1,5 +1,5 @@
-#define _USE_MATH_DEFINES
-#include <GL/glew.h>                       // glfwº¸´Ù ¸ÕÀú!
+ï»¿#define _USE_MATH_DEFINES
+#include <GL/glew.h>                       // glfwë³´ë‹¤ ë¨¼ì €!
 #include <GL/glfw3.h>
 #include <gl/glm/glm.hpp>
 #include <gl/glm/gtc/matrix_transform.hpp>
@@ -11,10 +11,10 @@
 #include "Character.h"
 
 // ---------------------------------------------------------------
-// 2´Ü°è: ¹Ù´Ú + ÆÄÀÌ¾îº¸ÀÌ + ¿öÅÍ°É (°èÃş ¸ğµ¨)
-// È­¸é ¿ŞÂÊ = ÆÄÀÌ¾îº¸ÀÌ Ä«¸Ş¶ó, ¿À¸¥ÂÊ = ¿öÅÍ°É Ä«¸Ş¶ó
-// [ÀÓ½Ã Å×½ºÆ®] T Å°¸¦ ´©¸£°í ÀÖÀ¸¸é µÎ Ä³¸¯ÅÍ°¡ Á¦ÀÚ¸®°ÉÀ½
-//              ¡æ ¹æ¹ÎÀÌ ÀÌµ¿/Á¡ÇÁ¸¦ ºÙÀÌ¸é ÀÌ ºÎºĞÀº Áö¿ì¸é µÊ
+// 2ë‹¨ê³„: ë°”ë‹¥ + íŒŒì´ì–´ë³´ì´ + ì›Œí„°ê±¸ (ê³„ì¸µ ëª¨ë¸)
+// í™”ë©´ ì™¼ìª½ = íŒŒì´ì–´ë³´ì´ ì¹´ë©”ë¼, ì˜¤ë¥¸ìª½ = ì›Œí„°ê±¸ ì¹´ë©”ë¼
+// [ì„ì‹œ í…ŒìŠ¤íŠ¸] T í‚¤ë¥¼ ëˆ„ë¥´ê³  ìˆìœ¼ë©´ ë‘ ìºë¦­í„°ê°€ ì œìë¦¬ê±¸ìŒ
+//              â†’ ë°©ë¯¼ì´ ì´ë™/ì í”„ë¥¼ ë¶™ì´ë©´ ì´ ë¶€ë¶„ì€ ì§€ìš°ë©´ ë¨
 // ---------------------------------------------------------------
 
 Shader gShader;
@@ -22,7 +22,7 @@ Mesh   gCube;
 
 glm::vec3 gLightPos(3.0f, 8.0f, -4.0f);
 
-// Å¥ºê ÇÏ³ª ±×¸®±â: À§Ä¡, Å©±â, È¸Àü(yÃà, ¶óµğ¾È), »ö
+// íë¸Œ í•˜ë‚˜ ê·¸ë¦¬ê¸°: ìœ„ì¹˜, í¬ê¸°, íšŒì „(yì¶•, ë¼ë””ì•ˆ), ìƒ‰
 void drawBox(const glm::vec3& pos, const glm::vec3& size, float rotY, const glm::vec3& color)
 {
     glm::mat4 model(1.0f);
@@ -35,7 +35,7 @@ void drawBox(const glm::vec3& pos, const glm::vec3& size, float rotY, const glm:
     gCube.draw();
 }
 
-// Àå¸é ÀüÃ¼ ±×¸®±â (È­¸é ¹İÂÊ¸¶´Ù ÇÑ ¹ø¾¿ È£ÃâµÊ)
+// ì¥ë©´ ì „ì²´ ê·¸ë¦¬ê¸° (í™”ë©´ ë°˜ìª½ë§ˆë‹¤ í•œ ë²ˆì”© í˜¸ì¶œë¨)
 void drawScene(const Camera& cam, float aspect, const Character& fireboy, const Character& watergirl)
 {
     gShader.use();
@@ -45,21 +45,21 @@ void drawScene(const Camera& cam, float aspect, const Character& fireboy, const 
     gShader.setVec3("lightPos", gLightPos);
     gShader.setVec3("lightColor", glm::vec3(1.0f, 1.0f, 1.0f));
 
-    // ¹Ù´Ú
+    // ë°”ë‹¥
     drawBox(glm::vec3(0.0f, -0.1f, 0.0f), glm::vec3(20.0f, 0.2f, 20.0f), 0.0f, glm::vec3(0.5f, 0.5f, 0.45f));
-    // Ä³¸¯ÅÍ (µÎ È­¸é ¸ğµÎ µÎ Ä³¸¯ÅÍ¸¦ ´Ù ±×¸² - ¼­·Î º¸¿©¾ß ÇÏ´Ï±î)
+    // ìºë¦­í„° (ë‘ í™”ë©´ ëª¨ë‘ ë‘ ìºë¦­í„°ë¥¼ ë‹¤ ê·¸ë¦¼ - ì„œë¡œ ë³´ì—¬ì•¼ í•˜ë‹ˆê¹Œ)
     fireboy.draw(gShader, gCube);
     watergirl.draw(gShader, gCube);
-    // ¿ë¾Ï ¿õµ¢ÀÌ ÀÚ¸® (ÁÖÈ², ³³ÀÛ)
+    // ìš©ì•” ì›…ë©ì´ ìë¦¬ (ì£¼í™©, ë‚©ì‘)
     drawBox(glm::vec3(-2.0f, 0.01f, 4.0f), glm::vec3(3.0f, 0.05f, 2.0f), 0.0f, glm::vec3(1.0f, 0.4f, 0.0f));
-    // ¹° ¿õµ¢ÀÌ ÀÚ¸® (ÇÏ´Ã»ö, ³³ÀÛ)
+    // ë¬¼ ì›…ë©ì´ ìë¦¬ (í•˜ëŠ˜ìƒ‰, ë‚©ì‘)
     drawBox(glm::vec3(2.0f, 0.01f, 4.0f), glm::vec3(3.0f, 0.05f, 2.0f), 0.0f, glm::vec3(0.2f, 0.6f, 1.0f));
 }
 
 int main()
 {
     if (!glfwInit()) {
-        std::cout << "GLFW ÃÊ±âÈ­ ½ÇÆĞ\n";
+        std::cout << "GLFW ì´ˆê¸°í™” ì‹¤íŒ¨\n";
         return -1;
     }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -68,7 +68,7 @@ int main()
 
     GLFWwindow* window = glfwCreateWindow(1280, 720, "Fireboy & Watergirl 3D", NULL, NULL);
     if (!window) {
-        std::cout << "Ã¢ ¸¸µé±â ½ÇÆĞ\n";
+        std::cout << "ì°½ ë§Œë“¤ê¸° ì‹¤íŒ¨\n";
         glfwTerminate();
         return -1;
     }
@@ -76,15 +76,15 @@ int main()
 
     glewExperimental = GL_TRUE;
     if (glewInit() != GLEW_OK) {
-        std::cout << "GLEW ÃÊ±âÈ­ ½ÇÆĞ\n";
+        std::cout << "GLEW ì´ˆê¸°í™” ì‹¤íŒ¨\n";
         return -1;
     }
 
-    glEnable(GL_DEPTH_TEST);   // °¡±î¿î ¹°Ã¼°¡ ¸Õ ¹°Ã¼¸¦ °¡¸®µµ·Ï
+    glEnable(GL_DEPTH_TEST);   // ê°€ê¹Œìš´ ë¬¼ì²´ê°€ ë¨¼ ë¬¼ì²´ë¥¼ ê°€ë¦¬ë„ë¡
 
-    // ¼ÎÀÌ´õ °æ·Î´Â ÇÁ·ÎÁ§Æ® Æú´õ(.vcxproj ÀÖ´Â °÷) ±âÁØ
+    // ì…°ì´ë” ê²½ë¡œëŠ” í”„ë¡œì íŠ¸ í´ë”(.vcxproj ìˆëŠ” ê³³) ê¸°ì¤€
     if (!gShader.load("shaders/vertex.glsl", "shaders/fragment.glsl")) {
-        std::cout << "¼ÎÀÌ´õ ·Îµå ½ÇÆĞ - shaders Æú´õ À§Ä¡¸¦ È®ÀÎÇÏ¼¼¿ä\n";
+        std::cout << "ì…°ì´ë” ë¡œë“œ ì‹¤íŒ¨ - shaders í´ë” ìœ„ì¹˜ë¥¼ í™•ì¸í•˜ì„¸ìš”\n";
         return -1;
     }
     gCube = createCube();
@@ -97,8 +97,8 @@ int main()
     watergirl.type = CharacterType::Water;
     watergirl.position = glm::vec3(2.0f, 0.0f, 0.0f);
 
-    Camera fireCam;    // ¿ŞÂÊ È­¸é
-    Camera waterCam;   // ¿À¸¥ÂÊ È­¸é
+    Camera fireCam;    // ì™¼ìª½ í™”ë©´
+    Camera waterCam;   // ì˜¤ë¥¸ìª½ í™”ë©´
 
     float lastTime = (float)glfwGetTime();
 
@@ -106,12 +106,12 @@ int main()
         if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
             glfwSetWindowShouldClose(window, true);
 
-        // ÇÁ·¹ÀÓ »çÀÌ ½Ã°£ (ÄÄÇ»ÅÍ ¼Óµµ¿Í »ó°ü¾øÀÌ °°Àº ¼Óµµ·Î ¿òÁ÷ÀÌ°Ô)
+        // í”„ë ˆì„ ì‚¬ì´ ì‹œê°„ (ì»´í“¨í„° ì†ë„ì™€ ìƒê´€ì—†ì´ ê°™ì€ ì†ë„ë¡œ ì›€ì§ì´ê²Œ)
         float now = (float)glfwGetTime();
         float deltaTime = now - lastTime;
         lastTime = now;
 
-        // ----- [ÀÓ½Ã Å×½ºÆ®] ¹æ¹Î ÄÚµå(ÀÌµ¿/Á¡ÇÁ)°¡ µé¾î¿À¸é ÀÌ µÎ ÁÙ ´ë½Å ±×°É È£Ãâ -----
+        // ----- [ì„ì‹œ í…ŒìŠ¤íŠ¸] ë°©ë¯¼ ì½”ë“œ(ì´ë™/ì í”„)ê°€ ë“¤ì–´ì˜¤ë©´ ì´ ë‘ ì¤„ ëŒ€ì‹  ê·¸ê±¸ í˜¸ì¶œ -----
         bool testWalk = glfwGetKey(window, GLFW_KEY_T) == GLFW_PRESS;
         fireboy.isMoving = watergirl.isMoving = testWalk;
         // -----------------------------------------------------------------------------
@@ -119,30 +119,30 @@ int main()
         fireboy.update(deltaTime);
         watergirl.update(deltaTime);
 
-        // Ä«¸Ş¶ó°¡ °¢ Ä³¸¯ÅÍ¸¦ µû¶ó°¨
+        // ì¹´ë©”ë¼ê°€ ê° ìºë¦­í„°ë¥¼ ë”°ë¼ê°
         fireCam.follow(fireboy.position, fireboy.yaw);
         waterCam.follow(watergirl.position, watergirl.yaw);
 
-        // Ã¢ Å©±â°¡ ¹Ù²î¾îµµ ¸Âµµ·Ï ¸Å ÇÁ·¹ÀÓ Å©±â¸¦ ¹Ş¾Æ¿È
+        // ì°½ í¬ê¸°ê°€ ë°”ë€Œì–´ë„ ë§ë„ë¡ ë§¤ í”„ë ˆì„ í¬ê¸°ë¥¼ ë°›ì•„ì˜´
         int width, height;
         glfwGetFramebufferSize(window, &width, &height);
-        if (width == 0 || height == 0) {   // Ã¢ ÃÖ¼ÒÈ­ »óÅÂ
+        if (width == 0 || height == 0) {   // ì°½ ìµœì†Œí™” ìƒíƒœ
             glfwPollEvents();
             continue;
         }
         int halfWidth = width / 2;
-        float aspect = (float)halfWidth / (float)height;   // Àı¹İ ³Êºñ ±âÁØ! (¾È ±×·¯¸é ´Ã¾î³ª º¸ÀÓ)
+        float aspect = (float)halfWidth / (float)height;   // ì ˆë°˜ ë„ˆë¹„ ê¸°ì¤€! (ì•ˆ ê·¸ëŸ¬ë©´ ëŠ˜ì–´ë‚˜ ë³´ì„)
 
-        // È­¸é ÀüÃ¼ Áö¿ì±â
+        // í™”ë©´ ì „ì²´ ì§€ìš°ê¸°
         glViewport(0, 0, width, height);
         glClearColor(0.08f, 0.06f, 0.05f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // ¿ŞÂÊ Àı¹İ: ÆÄÀÌ¾îº¸ÀÌ ½ÃÁ¡
+        // ì™¼ìª½ ì ˆë°˜: íŒŒì´ì–´ë³´ì´ ì‹œì 
         glViewport(0, 0, halfWidth, height);
         drawScene(fireCam, aspect, fireboy, watergirl);
 
-        // ¿À¸¥ÂÊ Àı¹İ: ¿öÅÍ°É ½ÃÁ¡
+        // ì˜¤ë¥¸ìª½ ì ˆë°˜: ì›Œí„°ê±¸ ì‹œì 
         glViewport(halfWidth, 0, width - halfWidth, height);
         drawScene(waterCam, aspect, fireboy, watergirl);
 

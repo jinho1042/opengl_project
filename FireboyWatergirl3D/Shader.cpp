@@ -1,16 +1,16 @@
-#include "Shader.h"
+ï»¿#include "Shader.h"
 #include <gl/glm/gtc/type_ptr.hpp>
 #include <fstream>
 #include <sstream>
 #include <string>
 #include <iostream>
 
-// ÆÄÀÏ ÀüÃ¼¸¦ ¹®ÀÚ¿­·Î ÀĞ±â
+// íŒŒì¼ ì „ì²´ë¥¼ ë¬¸ìì—´ë¡œ ì½ê¸°
 static std::string readFile(const char* path)
 {
     std::ifstream file(path);
     if (!file.is_open()) {
-        std::cout << "[Shader] ÆÄÀÏÀ» ¿­ ¼ö ¾øÀ½: " << path << "\n";
+        std::cout << "[Shader] íŒŒì¼ì„ ì—´ ìˆ˜ ì—†ìŒ: " << path << "\n";
         return "";
     }
     std::stringstream ss;
@@ -18,7 +18,7 @@ static std::string readFile(const char* path)
     return ss.str();
 }
 
-// ¼ÎÀÌ´õ ÇÏ³ª(Á¤Á¡ ¶Ç´Â ÇÁ·¡±×¸ÕÆ®) ÄÄÆÄÀÏ
+// ì…°ì´ë” í•˜ë‚˜(ì •ì  ë˜ëŠ” í”„ë˜ê·¸ë¨¼íŠ¸) ì»´íŒŒì¼
 static GLuint compile(GLenum type, const std::string& source, const char* path)
 {
     GLuint shader = glCreateShader(type);
@@ -31,7 +31,7 @@ static GLuint compile(GLenum type, const std::string& source, const char* path)
     if (!ok) {
         char log[1024];
         glGetShaderInfoLog(shader, 1024, NULL, log);
-        std::cout << "[Shader] ÄÄÆÄÀÏ ¿¡·¯ (" << path << ")\n" << log << "\n";
+        std::cout << "[Shader] ì»´íŒŒì¼ ì—ëŸ¬ (" << path << ")\n" << log << "\n";
     }
     return shader;
 }
@@ -55,10 +55,10 @@ bool Shader::load(const char* vertexPath, const char* fragmentPath)
     if (!ok) {
         char log[1024];
         glGetProgramInfoLog(id, 1024, NULL, log);
-        std::cout << "[Shader] ¸µÅ© ¿¡·¯\n" << log << "\n";
+        std::cout << "[Shader] ë§í¬ ì—ëŸ¬\n" << log << "\n";
     }
 
-    // ÇÁ·Î±×·¥¿¡ ºÙ¿´À¸´Ï °³º° ¼ÎÀÌ´õ´Â Áö¿öµµ µÊ
+    // í”„ë¡œê·¸ë¨ì— ë¶™ì˜€ìœ¼ë‹ˆ ê°œë³„ ì…°ì´ë”ëŠ” ì§€ì›Œë„ ë¨
     glDeleteShader(vs);
     glDeleteShader(fs);
     return ok == GL_TRUE;
