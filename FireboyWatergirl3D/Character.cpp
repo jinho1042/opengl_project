@@ -1,0 +1,114 @@
+#include "Character.h"
+#include "Shader.h"
+#include "Mesh.h"
+#include <gl/glm/gtc/matrix_transform.hpp>
+#include <cmath>
+
+// ---------------- 몸 치수 (발바닥 = y 0 기준) ----------------
+static const float LEG_LENGTH = 0.6f;
+static const float TORSO_HEIGHT = 0.6f;
+static const float HEAD_SIZE = 0.45f;
+static const float ARM_LENGTH = 0.55f;
+
+static const float WALK_SPEED = 8.0f;    // 팔다리 흔드는 속도
+static const float MAX_SWING = 0.7f;    // 최대 흔들림 각도 (라디안, 약 40도)
+
+// 부모 행렬 * scale 로 큐브 하나 그리기
+static void drawPart(const Shader& shader, const Mesh& cube,
+    const glm::mat4& matrix, const glm::vec3& size, const glm::vec3& color)
+{
+    shader.setMat4("model", glm::scale(matrix, size));
+    shader.setVec3("objectColor", color);
+    cube.draw();
+}
+
+void Character::update(float deltaTime)
+{
+    // 움직이면 흔들림을 1까지, 멈추면 0까지 부드럽게 (갑자기 뚝 멈추지 않도록)
+    float target = isMoving ? 1.0f : 0.0f;
+    float changeSpeed = 6.0f;
+    if (swingAmount < target) swingAmount = fminf(target, swingAmount + changeSpeed * deltaTime);
+    else                      swingAmount = fmaxf(target, swingAmount - changeSpeed * deltaTime);
+
+    if (isMoving) animTime += deltaTime;
+}
+
+void Character::draw(const Shader& shader, const Mesh& cube) const
+{
+    // 캐릭터별 색
+    glm::vec3 bodyColor, darkColor, accent1, accent2;
+    if (type == CharacterType::Fire) {
+        bodyColor = glm::vec3(0.95f, 0.35f, 0.10f);
+        darkColor = glm::vec3(0.55f, 0.15f, 0.05f);
+        accent1 = glm::vec3(1.00f, 0.60f, 0.05f);   // 불꽃 (주황)
+        accent2 = glm::vec3(1.00f, 0.90f, 0.20f);   // 불꽃 (노랑)
+    }
+    else {
+        bodyColor = glm::vec3(0.20f, 0.55f, 0.95f);
+        darkColor = glm::vec3(0.08f, 0.25f, 0.55f);
+        accent1 = glm::vec3(0.45f, 0.80f, 1.00f);   // 물방울 머리
+        accent2 = glm::vec3(0.70f, 0.92f, 1.00f);
+    }
+    const glm::vec3 eyeColor(0.05f, 0.05f, 0.05f);
+
+    // 흔들림 각도: sin 으로 앞뒤 왕복
+    float swing = sinf(animTime * WALK_SPEED) * MAX_SWING * swingAmount;
+    // 걸을 때 몸이 살짝 위아래로 (발이 땅을 밟을 때마다)
+    float bob = fabsf(sinf(animTime * WALK_SPEED)) * 0.05f * swingAmount;
+
+    // ===== 1. 루트: 캐릭터 전체 위치 + 방향 =====
+    glm::mat4 root(1.0f);
+    root = glm::translate(root, position);
+    root = glm::rotate(root, yaw, glm::vec3(0.0f, 1.0f, 0.0f));
+
+    // ===== 2. 몸통 (루트의 자식) - 몸통 가운데를 기준점으로 =====
+    glm::mat4 torso = glm::translate(root, glm::vec3(0.0f, LEG_LENGTH + TORSO_HEIGHT * 0.5f + bob, 0.0f));
+    drawPart(shader, cube, torso, glm::vec3(0.6f, TORSO_HEIGHT, 0.35f), bodyColor);
+
+    // ===== 3. 머리 (몸통의 자식) =====
+    glm::mat4 head = glm::translate(torso, glm::vec3(0.0f, TORSO_HEIGHT * 0.5f + HEAD_SIZE * 0.5f, 0.0f));
+    drawPart(shader, cube, head, glm::vec3(HEAD_SIZE), bodyColor);
+
+    // 눈 (머리의 자식) - 앞쪽(+z) 면에 붙임
+    float eyeZ = HEAD_SIZE * 0.5f + 0.01f;
+    drawPart(shader, cube, glm::translate(head, glm::vec3(-0.1f, 0.03f, eyeZ)), glm::vec3(0.08f, 0.12f, 0.02f), eyeColor);
+    drawPart(shader, cube, glm::translate(head, glm::vec3(0.1f, 0.03f, eyeZ)), glm::vec3(0.08f, 0.12f, 0.02f), eyeColor);
+
+    // 머리 장식 (머리의 자식)
+    if (type == CharacterType::Fire) {
+        // 불꽃: 45도 돌린 큐브 3개를 위로 쌓음
+        glm::mat4 flame = glm::translate(head, glm::vec3(0.0f, HEAD_SIZE * 0.5f + 0.1f, 0.0f));
+        flame = glm::rotate(flame, glm::radians(45.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        drawPart(shader, cube, flame, glm::vec3(0.32f, 0.2f, 0.32f), accent1);
+        flame = glm::translate(flame, glm::vec3(0.0f, 0.17f, 0.0f));
+        drawPart(shader, cube, flame, glm::vec3(0.2f, 0.18f, 0.2f), accent2);
+        flame = glm::translate(flame, glm::vec3(0.0f, 0.14f, 0.0f));
+        drawPart(shader, cube, flame, glm::vec3(0.09f, 0.14f, 0.09f), accent2);
+    }
+    else {
+        // 물방울 머리: 위에 납작한 큐브 + 뒤로 늘어진 머리카락
+        glm::mat4 drop = glm::translate(head, glm::vec3(0.0f, HEAD_SIZE * 0.5f + 0.06f, -0.02f));
+        drawPart(shader, cube, drop, glm::vec3(0.5f, 0.12f, 0.5f), accent1);
+        glm::mat4 tail = glm::translate(head, glm::vec3(0.0f, -0.02f, -HEAD_SIZE * 0.5f - 0.06f));
+        tail = glm::rotate(tail, glm::radians(-15.0f) + swing * 0.3f, glm::vec3(1.0f, 0.0f, 0.0f));
+        drawPart(shader, cube, glm::translate(tail, glm::vec3(0.0f, -0.12f, 0.0f)), glm::vec3(0.3f, 0.4f, 0.1f), accent2);
+    }
+
+    // ===== 4. 팔 (몸통의 자식) - 어깨를 축으로 회전 =====
+    // 순서: 어깨 위치로 이동 → 회전 → 팔 길이 절반만큼 아래로 → 크기
+    // (회전하기 전에 축을 어깨로 옮겨야 어깨에 붙어서 돈다)
+    for (int side = -1; side <= 1; side += 2) {
+        glm::mat4 arm = glm::translate(torso, glm::vec3(side * 0.4f, TORSO_HEIGHT * 0.5f - 0.05f, 0.0f));
+        arm = glm::rotate(arm, swing * side, glm::vec3(1.0f, 0.0f, 0.0f));    // 왼팔, 오른팔 반대로
+        arm = glm::translate(arm, glm::vec3(0.0f, -ARM_LENGTH * 0.5f, 0.0f));
+        drawPart(shader, cube, arm, glm::vec3(0.18f, ARM_LENGTH, 0.18f), bodyColor);
+    }
+
+    // ===== 5. 다리 (몸통의 자식) - 엉덩이를 축으로 회전 =====
+    for (int side = -1; side <= 1; side += 2) {
+        glm::mat4 leg = glm::translate(torso, glm::vec3(side * 0.15f, -TORSO_HEIGHT * 0.5f, 0.0f));
+        leg = glm::rotate(leg, -swing * side, glm::vec3(1.0f, 0.0f, 0.0f));   // 같은 쪽 팔과 반대로
+        leg = glm::translate(leg, glm::vec3(0.0f, -LEG_LENGTH * 0.5f, 0.0f));
+        drawPart(shader, cube, leg, glm::vec3(0.22f, LEG_LENGTH, 0.24f), darkColor);
+    }
+}
