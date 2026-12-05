@@ -1,0 +1,62 @@
+#pragma once
+#include <gl/glm/glm.hpp>
+#include <vector>
+#include "Character.h"
+
+struct Level;
+
+// ---------------------------------------------------------------
+// 게임 진행 상태 + 위험 지형(웅덩이) + 출구   (송진호)
+//
+//   Title    : 시작 화면.       Enter → Playing
+//   Playing  : 플레이 중.       액체에 빠지면 GameOver, 둘 다 출구에 서면 Clear
+//   GameOver : 게임 오버 화면.  R → 스테이지 처음부터
+//   Clear    : 클리어 화면.     Enter → 다음 스테이지 (마지막이면 종료)
+//
+// 위치(position)는 Level과 똑같이 "바닥면 가운데" 기준
+// ---------------------------------------------------------------
+
+enum class GameMode { Title, Playing, GameOver, Clear };
+
+enum class HazardType { Lava, Water, Poison };
+
+// 웅덩이: 바닥에 깔린 납작한 액체
+struct Hazard
+{
+    HazardType type = HazardType::Lava;
+    glm::vec3 position = glm::vec3(0.0f);
+    glm::vec2 size = glm::vec2(2.0f, 2.0f);   // 가로(x), 세로(z)
+};
+
+// 출구 문: 문 앞 바닥에 서 있으면 도착 (자기 색 캐릭터만)
+// 문은 -z 쪽(시작 위치 쪽)을 바라봄
+struct Exit
+{
+    CharacterType owner = CharacterType::Fire;
+    glm::vec3 position = glm::vec3(0.0f);
+    bool occupied = false;     // 지금 주인이 문 앞에 서 있는지 (문이 밝게 빛남)
+};
+
+// 이 캐릭터가 이 액체에 닿으면 죽는지
+//   파이어보이: 물, 독액   /   워터걸: 용암, 독액
+bool isDeadly(HazardType hazard, CharacterType character);
+
+struct Game
+{
+    GameMode mode = GameMode::Title;
+    int stage = 1;
+    static const int LAST_STAGE = 1;    // 스테이지를 늘리면 이 숫자도 올리기
+
+    std::vector<Hazard> hazards;
+    Exit exits[2];                      // [0] 파이어보이 출구, [1] 워터걸 출구
+
+    // 지금 스테이지를 처음 상태로: 맵, 캐릭터 위치, 웅덩이, 출구 (mode는 안 바꿈)
+    void resetStage(Character& fireboy, Character& watergirl, Level& level);
+
+    // Playing 중 매 프레임 (캐릭터와 Level이 움직인 다음): 게임 오버 / 클리어 판정
+    void update(const Character& fireboy, const Character& watergirl);
+
+private:
+    bool touchesDeadlyLiquid(const Character& c) const;
+    bool isAtExit(const Character& c, const Exit& exit) const;
+};

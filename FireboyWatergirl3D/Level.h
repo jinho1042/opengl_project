@@ -22,7 +22,7 @@ struct Character;
 const float CHAR_HALF = 0.35f;    // 발바닥 반폭
 const float CHAR_HEIGHT = 1.65f;  // 키
 
-enum class LinkColor { Yellow, Purple };
+enum class LinkColor { Yellow, Purple, Pink, White };
 glm::vec3 linkColorRGB(LinkColor color);
 
 // 축에 나란한 충돌 상자 (최소 좌표 ~ 최대 좌표)
@@ -54,11 +54,16 @@ struct Box
     AABB bounds() const { return makeAABB(position, glm::vec3(size)); }
 };
 
+// 블록 겉모습: Color 면 color 로 칠하고 (Level::draw),
+// 나머지는 텍스처를 입혀서 그림 (Scene.cpp, 송진호)
+enum class Material { Color, StoneFloor, StoneWall };
+
 struct StaticBlock
 {
     glm::vec3 position = glm::vec3(0.0f);
     glm::vec3 size = glm::vec3(1.0f);
     glm::vec3 color = glm::vec3(0.45f, 0.42f, 0.35f);
+    Material material = Material::Color;
 
     AABB bounds() const { return makeAABB(position, size); }
 };
@@ -74,6 +79,11 @@ struct Platform
 
     float offset = 0.0f;     // 지금 시작 위치에서 얼마나 움직였는지 (0 ~ distance)
     bool active = false;     // 연결된 레버/스위치가 켜져 있는지 (매 프레임 계산)
+
+    // [송진호 추가] 왕복 발판: 켜져 있는 동안 양 끝을 계속 오감 (끝에서 잠깐 멈춤), 꺼지면 시작 위치로
+    bool loop = false;
+    bool returning = false;  // 지금 시작 위치 쪽으로 돌아가는 중인지
+    float wait = 0.0f;       // 끝에서 멈춰 있는 시간
 
     glm::vec3 position() const { return startPos + moveDir * offset; }
     AABB bounds() const { return makeAABB(position(), size); }
@@ -123,6 +133,11 @@ struct Level
     // 레버 손잡이를 축 방향으로 delta만큼 밀기 (기울어진 쪽에서 반대쪽으로만 밀림, 아니면 false)
     //   중간을 넘기면 반대쪽으로 넘어가며 켜짐/꺼짐이 바뀜
     bool pushLever(Lever& lever, float delta);
+
+    // [송진호 추가] 상호작용 키(파이어보이 E, 워터걸 /)로 레버 켜고 끄기
+    //   pos 근처(가로 2칸, 높이 차 1칸 이내)에서 가장 가까운 레버를 반대 상태로 바꿈 (없으면 false)
+    //   손잡이는 update()에서 새 상태 쪽으로 부드럽게 넘어감
+    bool toggleNearestLever(const glm::vec3& pos);
 };
 
 // 캐릭터가 이 물체 윗면에 서 있는지

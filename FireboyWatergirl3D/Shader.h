@@ -15,8 +15,8 @@ public:
 
     // 셰이더의 uniform 변수에 값 보내기
     void setMat4(const char* name, const glm::mat4& value) const;
+    void setVec2(const char* name, const glm::vec2& value) const;
     void setVec3(const char* name, const glm::vec3& value) const;
     void setFloat(const char* name, float value) const;
     void setInt(const char* name, int value) const;
 };
-

@@ -21,6 +21,8 @@ glm::vec3 linkColorRGB(LinkColor color)
     switch (color) {
     case LinkColor::Yellow: return glm::vec3(0.95f, 0.80f, 0.10f);
     case LinkColor::Purple: return glm::vec3(0.65f, 0.25f, 0.85f);
+    case LinkColor::Pink:   return glm::vec3(0.95f, 0.40f, 0.65f);
+    case LinkColor::White:  return glm::vec3(0.90f, 0.90f, 0.88f);
     }
     return glm::vec3(1.0f);
 }
@@ -39,7 +41,7 @@ AABB characterAABB(const glm::vec3& feetPos)
 bool overlapXZ(const AABB& a, const AABB& b)
 {
     return a.min.x < b.max.x - EPS && a.max.x > b.min.x + EPS &&
-           a.min.z < b.max.z - EPS && a.max.z > b.min.z + EPS;
+        a.min.z < b.max.z - EPS && a.max.z > b.min.z + EPS;
 }
 
 bool overlap3D(const AABB& a, const AABB& b)
@@ -63,13 +65,13 @@ static AABB shifted(const AABB& a, const glm::vec3& d)
 bool isStandingOn(const Character& c, const AABB& surface)
 {
     return c.onGround && fabsf(c.position.y - surface.max.y) < 0.02f &&
-           overlapXZ(characterAABB(c.position), surface);
+        overlapXZ(characterAABB(c.position), surface);
 }
 
 static bool boxStandingOn(const Box& box, const AABB& surface)
 {
     return box.onGround && fabsf(box.position.y - surface.max.y) < 0.02f &&
-           overlapXZ(box.bounds(), surface);
+        overlapXZ(box.bounds(), surface);
 }
 
 // ---------------- 레버 모양 ----------------
@@ -77,7 +79,7 @@ static bool boxStandingOn(const Box& box, const AABB& surface)
 AABB leverBaseAABB(const Lever& lever)
 {
     glm::vec3 size = (lever.axis == 0) ? glm::vec3(LEVER_BASE_LONG, LEVER_BASE_HEIGHT, LEVER_BASE_WIDE)
-                                       : glm::vec3(LEVER_BASE_WIDE, LEVER_BASE_HEIGHT, LEVER_BASE_LONG);
+        : glm::vec3(LEVER_BASE_WIDE, LEVER_BASE_HEIGHT, LEVER_BASE_LONG);
     return makeAABB(lever.position, size);
 }
 
@@ -92,7 +94,7 @@ AABB leverHandleAABB(const Lever& lever)
     float hi = fmaxf(root, tip) + HANDLE_THICK * 0.5f;
     bottom[lever.axis] = (lo + hi) * 0.5f;
     glm::vec3 size = (lever.axis == 0) ? glm::vec3(hi - lo, HANDLE_LENGTH, LEVER_BASE_WIDE)
-                                       : glm::vec3(LEVER_BASE_WIDE, HANDLE_LENGTH, hi - lo);
+        : glm::vec3(LEVER_BASE_WIDE, HANDLE_LENGTH, hi - lo);
     return makeAABB(bottom, size);
 }
 
@@ -104,6 +106,7 @@ void Level::buildTestLevel()
     floor.position = glm::vec3(0.0f, -0.5f, 0.0f);
     floor.size = glm::vec3(20.0f, 0.5f, 20.0f);
     floor.color = glm::vec3(0.5f, 0.5f, 0.45f);
+    floor.material = Material::StoneFloor;
     blocks.push_back(floor);
 
     // 바깥 벽 4개 (높이 6): 바닥 밖으로 떨어지지 않게 둘러쌈
@@ -111,6 +114,7 @@ void Level::buildTestLevel()
     const glm::vec3 wallColor(0.38f, 0.36f, 0.30f);
     StaticBlock wall;
     wall.color = wallColor;
+    wall.material = Material::StoneWall;
     wall.size = glm::vec3(22.0f, wallH, 1.0f);
     wall.position = glm::vec3(0.0f, 0.0f, 10.5f);   blocks.push_back(wall);   // 앞 (+z)
     wall.position = glm::vec3(0.0f, 0.0f, -10.5f);  blocks.push_back(wall);   // 뒤 (-z)
@@ -132,6 +136,7 @@ void Level::buildTestLevel()
     StaticBlock ledge;
     ledge.position = glm::vec3(7.0f, 0.0f, 7.0f);
     ledge.size = glm::vec3(4.0f, 3.0f, 4.0f);
+    ledge.material = Material::StoneWall;
     blocks.push_back(ledge);
 
     // 보라 엘리베이터 (세로): 턱 바로 옆, 바닥(높이 0.3)에서 턱 높이(3.0)까지
@@ -248,8 +253,8 @@ void Level::update(float deltaTime, Character& a, Character& b)
     for (Switch& sw : switches) {
         auto onPlate = [&](const glm::vec3& feet, bool grounded) {
             return grounded && fabsf(feet.y - sw.position.y) < 0.15f &&
-                   fabsf(feet.x - sw.position.x) < sw.size.x * 0.5f &&
-                   fabsf(feet.z - sw.position.z) < sw.size.y * 0.5f;
+                fabsf(feet.x - sw.position.x) < sw.size.x * 0.5f &&
+                fabsf(feet.z - sw.position.z) < sw.size.y * 0.5f;
         };
         bool pressed = false;
         for (const Box& bx : boxes)
@@ -271,8 +276,18 @@ void Level::update(float deltaTime, Character& a, Character& b)
     }
 
     // 4. 발판 이동: 지나갈 자리가 막히면 멈춤, 위에 탄 것들은 같이 이동
+    const float LOOP_PAUSE = 1.5f;   // 왕복 발판이 끝에서 멈추는 시간 (타고 내리기 쉽게)
     for (Platform& p : platforms) {
-        float target = p.active ? p.distance : 0.0f;
+        // [송진호 추가] 왕복 발판: 끝에 도착하면 잠깐 쉬었다가 방향을 바꿈
+        if (!p.active) { p.returning = false; p.wait = 0.0f; }
+        else if (p.loop) {
+            bool atEnd = p.returning ? (p.offset <= 1e-4f) : (p.offset >= p.distance - 1e-4f);
+            if (atEnd) {
+                p.wait += deltaTime;
+                if (p.wait >= LOOP_PAUSE) { p.returning = !p.returning; p.wait = 0.0f; }
+            }
+        }
+        float target = p.active ? ((p.loop && p.returning) ? 0.0f : p.distance) : 0.0f;
         float maxStep = p.speed * deltaTime;
         float step = fmaxf(-maxStep, fminf(maxStep, target - p.offset));
         if (step == 0.0f) continue;
@@ -331,6 +346,23 @@ void Level::update(float deltaTime, Character& a, Character& b)
     }
 }
 
+// [송진호 추가] 키로 레버 켜고 끄기
+bool Level::toggleNearestLever(const glm::vec3& pos)
+{
+    const float RANGE = 2.0f;      // 이 거리 안에 있는 레버만
+    Lever* nearest = nullptr;
+    float best = RANGE;
+    for (Lever& l : levers) {
+        if (fabsf(pos.y - l.position.y) > 1.0f) continue;   // 다른 층 레버는 제외
+        float dx = pos.x - l.position.x, dz = pos.z - l.position.z;
+        float dist = sqrtf(dx * dx + dz * dz);
+        if (dist < best) { best = dist; nearest = &l; }
+    }
+    if (!nearest) return false;
+    nearest->on = !nearest->on;    // 손잡이 각도는 update()에서 따라감
+    return true;
+}
+
 // ---------------- 그리기 ----------------
 static void drawPart(const Shader& shader, const Mesh& cube,
     const glm::mat4& matrix, const glm::vec3& size, const glm::vec3& color)
@@ -355,8 +387,11 @@ void Level::draw(const Shader& shader, const Mesh& cube) const
         drawSolid(shader, cube, bx.position, glm::vec3(bx.size), glm::vec3(0.55f, 0.35f, 0.15f));
 
     // 안 움직이는 블록
-    for (const StaticBlock& b : blocks)
+    // (텍스처가 있는 블록은 Scene.cpp에서 그리므로 여기서는 건너뜀)
+    for (const StaticBlock& b : blocks) {
+        if (b.material != Material::Color) continue;
         drawSolid(shader, cube, b.position, b.size, b.color);
+    }
 
     // 움직이는 발판 (연결된 색)
     for (const Platform& p : platforms)
@@ -368,7 +403,7 @@ void Level::draw(const Shader& shader, const Mesh& cube) const
         drawSolid(shader, cube, s.position, glm::vec3(s.size.x, 0.05f, s.size.y), color * 0.35f);
         float buttonHeight = 0.15f - 0.1f * s.sink;
         drawSolid(shader, cube, s.position + glm::vec3(0.0f, 0.05f, 0.0f),
-                  glm::vec3(s.size.x * 0.6f, buttonHeight, s.size.y * 0.6f), color);
+            glm::vec3(s.size.x * 0.6f, buttonHeight, s.size.y * 0.6f), color);
     }
 
     // 레버: 받침 → 손잡이(받침의 자식, 축 방향으로 기울어짐) → 손잡이 끝 공
@@ -381,7 +416,7 @@ void Level::draw(const Shader& shader, const Mesh& cube) const
         glm::mat4 pivot = glm::translate(glm::mat4(1.0f), l.position + glm::vec3(0.0f, LEVER_BASE_HEIGHT, 0.0f));
         // +축 쪽으로 기울이기: x축 레버는 z축 기준 회전, z축 레버는 x축 기준 회전
         if (alongX) pivot = glm::rotate(pivot, -l.angle, glm::vec3(0.0f, 0.0f, 1.0f));
-        else        pivot = glm::rotate(pivot,  l.angle, glm::vec3(1.0f, 0.0f, 0.0f));
+        else        pivot = glm::rotate(pivot, l.angle, glm::vec3(1.0f, 0.0f, 0.0f));
 
         glm::mat4 stick = glm::translate(pivot, glm::vec3(0.0f, HANDLE_LENGTH * 0.5f, 0.0f));
         drawPart(shader, cube, stick, glm::vec3(0.08f, HANDLE_LENGTH, 0.08f), glm::vec3(0.6f, 0.6f, 0.6f));
