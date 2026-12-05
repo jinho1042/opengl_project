@@ -9,6 +9,7 @@
 #include "Level.h"
 #include "Scene.h"
 #include "GameState.h"
+#include "Menu.h"
 
 // ---------------------------------------------------------------
 // 화면 왼쪽 = 파이어보이 카메라, 오른쪽 = 워터걸 카메라
@@ -17,7 +18,8 @@
 // 맵 물체(바닥, 벽, 상자, 블록, 발판, 레버, 스위치)는 Level.h / Level.cpp
 // 그리기(셰이더, 텍스처, 조명, 웅덩이, 출구, 화면)는 Scene.h / Scene.cpp
 // 게임 상태(시작/플레이/게임오버/클리어), 웅덩이·출구 판정은 GameState.h / GameState.cpp
-//   Enter: 시작 / 다음 스테이지,  R: 게임 오버 후 다시 시작,  ESC: 종료
+// 메뉴 화면(시작, 스테이지 선택, 일시정지, 종료 확인)은 Menu.h / Menu.cpp
+//   Enter: 메뉴 결정 / 다음 스테이지,  R: 게임 오버 후 다시 시작 (Menu.cpp),  ESC: 일시정지 / 뒤로
 //   레버: 파이어보이 E, 워터걸 / (몸으로 밀어도 됨)
 // ---------------------------------------------------------------
 
@@ -49,6 +51,9 @@ int main()
     // 셰이더, 큐브, 텍스처 준비 (Scene.cpp)
     if (!initScene())
         return -1;
+    // 메뉴 이미지 준비 (Menu.cpp)
+    if (!initMenu())
+        return -1;
 
     Character fireboy;
     Character watergirl;
@@ -64,12 +69,9 @@ int main()
     float lastTime = (float)glfwGetTime();
 
     // "이번 프레임에 새로 눌렸는지" 확인용 (꾹 누르고 있어도 한 번만 처리되게)
-    bool prevEnter = false, prevR = false, prevFireUse = false, prevWaterUse = false;
+    bool prevEnter = false, prevFireUse = false, prevWaterUse = false;
 
     while (!glfwWindowShouldClose(window)) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-            glfwSetWindowShouldClose(window, true);
-
         // 프레임 사이 시간 (컴퓨터 속도와 상관없이 같은 속도로 움직이게)
         float now = (float)glfwGetTime();
         float deltaTime = now - lastTime;
@@ -80,16 +82,19 @@ int main()
         auto pressed = [window](int key) { return glfwGetKey(window, key) == GLFW_PRESS; };
 
         bool enterDown = pressed(GLFW_KEY_ENTER) || pressed(GLFW_KEY_KP_ENTER);
-        bool rDown = pressed(GLFW_KEY_R);
         bool enterHit = enterDown && !prevEnter;
-        bool rHit = rDown && !prevR;
         prevEnter = enterDown;
-        prevR = rDown;
+
+        // 메뉴 입력 + 화면 이동 (시작, 스테이지 선택, 일시정지, 종료 확인, 게임 오버, ESC 처리) - Menu.cpp
+        updateMenu(window, game, fireboy, watergirl, level);
 
         // ---------------- 상태별 처리 ----------------
         switch (game.mode) {
-        case GameMode::Title:      // 시작 화면: Enter로 시작
-            if (enterHit) game.mode = GameMode::Playing;
+        case GameMode::Title:         // 메뉴 화면들은 updateMenu()가 처리
+        case GameMode::StageSelect:
+        case GameMode::Paused:        // 일시정지 중에는 캐릭터와 맵을 움직이지 않음
+        case GameMode::QuitConfirm:
+        case GameMode::GameOver:      // 게임 오버: RETRY(R) / STAGE SELECT / MAIN MENU도 updateMenu()가 처리
             break;
 
         case GameMode::Playing:
@@ -117,13 +122,6 @@ int main()
             // 웅덩이에 빠졌는지, 둘 다 출구에 왔는지
             game.update(fireboy, watergirl);
             if (game.bannerTime > 0.0f) game.bannerTime -= deltaTime;   // "STAGE n" 안내 시간
-            break;
-
-        case GameMode::GameOver:   // 게임 오버: R로 처음부터
-            if (rHit) {
-                game.resetStage(fireboy, watergirl, level);
-                game.mode = GameMode::Playing;
-            }
             break;
 
         case GameMode::Clear:      // 클리어: Enter로 다음 스테이지, 마지막이면 종료
@@ -168,17 +166,23 @@ int main()
         glClearColor(0.08f, 0.06f, 0.05f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // 왼쪽 절반: 파이어보이 시점
-        glViewport(0, 0, halfWidth, height);
-        drawScene(fireCam, aspect, fireboy, watergirl, level, game, now);
+        // 시작 / 스테이지 선택 / 종료 확인 화면은 메뉴가 화면 전체를 덮으므로 게임 장면을 안 그림
+        if (!menuHidesScene(game)) {
+            // 왼쪽 절반: 파이어보이 시점
+            glViewport(0, 0, halfWidth, height);
+            drawScene(fireCam, aspect, fireboy, watergirl, level, game, now);
 
-        // 오른쪽 절반: 워터걸 시점
-        glViewport(halfWidth, 0, width - halfWidth, height);
-        drawScene(waterCam, aspect, fireboy, watergirl, level, game, now);
+            // 오른쪽 절반: 워터걸 시점
+            glViewport(halfWidth, 0, width - halfWidth, height);
+            drawScene(waterCam, aspect, fireboy, watergirl, level, game, now);
 
-        // 시작 / 게임 오버 / 클리어 화면을 화면 전체에 덮어 그림
-        glViewport(0, 0, width, height);
-        drawOverlay(game);
+            // 게임 오버 / 클리어 화면, 스테이지 시작 안내를 화면 전체에 덮어 그림
+            glViewport(0, 0, width, height);
+            drawOverlay(game);
+        }
+
+        // 메뉴 화면 (일시정지, 게임 오버는 멈춘 게임 화면 위에 덮어 그림) - Menu.cpp
+        drawMenu(game, width, height);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

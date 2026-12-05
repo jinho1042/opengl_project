@@ -1,0 +1,332 @@
+{
+  "reference_resolution": [
+    1920,
+    1080
+  ],
+  "screens": {
+    "start": {
+      "background": "ui/bg_menu.png",
+      "overlay_black_alpha": 0.0,
+      "elements": [
+        {
+          "file": "ui/title.png",
+          "x": 156,
+          "y": 30,
+          "w": 1607,
+          "h": 308,
+          "role": "title"
+        },
+        {
+          "file": "ui/labels/game_start_selected.png",
+          "x": 670,
+          "y": 374,
+          "w": 580,
+          "h": 108,
+          "role": "menu item 0",
+          "normal": "ui/labels/game_start_normal.png",
+          "selected_file": "ui/labels/game_start_selected.png"
+        },
+        {
+          "file": "ui/labels/exit_game_normal.png",
+          "x": 757,
+          "y": 488,
+          "w": 406,
+          "h": 69,
+          "role": "menu item 1",
+          "normal": "ui/labels/exit_game_normal.png",
+          "selected_file": "ui/labels/exit_game_selected.png"
+        },
+        {
+          "file": "ui/controls_panel.png",
+          "x": 288,
+          "y": 654,
+          "w": 1344,
+          "h": 402,
+          "role": "key guide (static)"
+        }
+      ]
+    },
+    "stage_select": {
+      "background": "ui/bg_menu.png",
+      "overlay_black_alpha": 0.0,
+      "elements": [
+        {
+          "file": "ui/labels/select_stage_header.png",
+          "x": 523,
+          "y": 90,
+          "w": 874,
+          "h": 171,
+          "role": "header"
+        },
+        {
+          "file": "ui/stages/stage_1_selected.png",
+          "x": 152,
+          "y": 400,
+          "w": 304,
+          "h": 274,
+          "role": "stage card 0",
+          "normal": "ui/stages/stage_1_normal.png",
+          "selected_file": "ui/stages/stage_1_selected.png",
+          "locked": "ui/stages/stage_locked.png"
+        },
+        {
+          "file": "ui/stages/stage_2_normal.png",
+          "x": 480,
+          "y": 400,
+          "w": 304,
+          "h": 274,
+          "role": "stage card 1",
+          "normal": "ui/stages/stage_2_normal.png",
+          "selected_file": "ui/stages/stage_2_selected.png",
+          "locked": "ui/stages/stage_locked.png"
+        },
+        {
+          "file": "ui/stages/stage_3_normal.png",
+          "x": 808,
+          "y": 400,
+          "w": 304,
+          "h": 274,
+          "role": "stage card 2",
+          "normal": "ui/stages/stage_3_normal.png",
+          "selected_file": "ui/stages/stage_3_selected.png",
+          "locked": "ui/stages/stage_locked.png"
+        },
+        {
+          "file": "ui/stages/stage_4_normal.png",
+          "x": 1136,
+          "y": 400,
+          "w": 304,
+          "h": 274,
+          "role": "stage card 3",
+          "normal": "ui/stages/stage_4_normal.png",
+          "selected_file": "ui/stages/stage_4_selected.png",
+          "locked": "ui/stages/stage_locked.png"
+        },
+        {
+          "file": "ui/stages/stage_5_normal.png",
+          "x": 1464,
+          "y": 400,
+          "w": 304,
+          "h": 274,
+          "role": "stage card 4",
+          "normal": "ui/stages/stage_5_normal.png",
+          "selected_file": "ui/stages/stage_5_selected.png",
+          "locked": "ui/stages/stage_locked.png"
+        },
+        {
+          "file": "ui/hint_stage.png",
+          "x": 511,
+          "y": 960,
+          "w": 898,
+          "h": 66,
+          "role": "hint bar"
+        }
+      ]
+    },
+    "pause": {
+      "background": "ui/bg_scene_raw.png",
+      "overlay_black_alpha": 0.55,
+      "elements": [
+        {
+          "file": "ui/panel_pause.png",
+          "x": 460,
+          "y": 200,
+          "w": 1000,
+          "h": 640,
+          "role": "panel"
+        },
+        {
+          "file": "ui/labels/paused_header.png",
+          "x": 704,
+          "y": 240,
+          "w": 511,
+          "h": 171,
+          "role": "header"
+        },
+        {
+          "file": "ui/labels/resume_selected.png",
+          "x": 747,
+          "y": 401,
+          "w": 425,
+          "h": 107,
+          "role": "menu item 0",
+          "normal": "ui/labels/resume_normal.png",
+          "selected_file": "ui/labels/resume_selected.png"
+        },
+        {
+          "file": "ui/labels/restart_normal.png",
+          "x": 800,
+          "y": 515,
+          "w": 319,
+          "h": 69,
+          "role": "menu item 1",
+          "normal": "ui/labels/restart_normal.png",
+          "selected_file": "ui/labels/restart_selected.png"
+        },
+        {
+          "file": "ui/labels/stage_select_normal.png",
+          "x": 708,
+          "y": 610,
+          "w": 503,
+          "h": 69,
+          "role": "menu item 2",
+          "normal": "ui/labels/stage_select_normal.png",
+          "selected_file": "ui/labels/stage_select_selected.png"
+        },
+        {
+          "file": "ui/labels/main_menu_normal.png",
+          "x": 740,
+          "y": 706,
+          "w": 440,
+          "h": 68,
+          "role": "menu item 3",
+          "normal": "ui/labels/main_menu_normal.png",
+          "selected_file": "ui/labels/main_menu_selected.png"
+        },
+        {
+          "file": "ui/hint_menu.png",
+          "x": 474,
+          "y": 960,
+          "w": 971,
+          "h": 66,
+          "role": "hint bar"
+        }
+      ],
+      "note": "background = the game scene drawn normally this frame (not updated), then a fullscreen black quad with alpha 0.55"
+    },
+    "quit_confirm": {
+      "background": "ui/bg_menu.png",
+      "overlay_black_alpha": 0.5,
+      "elements": [
+        {
+          "file": "ui/panel_confirm.png",
+          "x": 410,
+          "y": 290,
+          "w": 1100,
+          "h": 470,
+          "role": "panel"
+        },
+        {
+          "file": "ui/labels/quit_title_header.png",
+          "x": 576,
+          "y": 325,
+          "w": 768,
+          "h": 190,
+          "role": "header"
+        },
+        {
+          "file": "ui/labels/quit_message.png",
+          "x": 509,
+          "y": 485,
+          "w": 901,
+          "h": 58,
+          "role": "message"
+        },
+        {
+          "file": "ui/labels/yes_normal.png",
+          "x": 648,
+          "y": 600,
+          "w": 144,
+          "h": 69,
+          "role": "horizontal item 0",
+          "normal": "ui/labels/yes_normal.png",
+          "selected_file": "ui/labels/yes_selected.png"
+        },
+        {
+          "file": "ui/labels/no_selected.png",
+          "x": 1070,
+          "y": 581,
+          "w": 260,
+          "h": 107,
+          "role": "horizontal item 1",
+          "normal": "ui/labels/no_normal.png",
+          "selected_file": "ui/labels/no_selected.png"
+        },
+        {
+          "file": "ui/hint_confirm.png",
+          "x": 449,
+          "y": 960,
+          "w": 1021,
+          "h": 66,
+          "role": "hint bar"
+        }
+      ],
+      "note": "default selection is NO (safer). Draw the start screen underneath, then the overlay."
+    },
+    "game_over": {
+      "background": "ui/bg_scene_raw.png",
+      "overlay_black_alpha": 0.6,
+      "elements": [
+        {
+          "file": "ui/panel_gameover.png",
+          "x": 460,
+          "y": 180,
+          "w": 1000,
+          "h": 660,
+          "role": "panel"
+        },
+        {
+          "file": "ui/labels/game_over_header.png",
+          "x": 484,
+          "y": 210,
+          "w": 951,
+          "h": 212,
+          "role": "header"
+        },
+        {
+          "file": "ui/labels/reason_fireboy_water.png",
+          "x": 553,
+          "y": 395,
+          "w": 813,
+          "h": 52,
+          "role": "reason (one of labels/reason_*.png)"
+        },
+        {
+          "file": "ui/labels/retry_selected.png",
+          "x": 770,
+          "y": 491,
+          "w": 380,
+          "h": 107,
+          "role": "menu item 0",
+          "normal": "ui/labels/retry_normal.png",
+          "selected_file": "ui/labels/retry_selected.png"
+        },
+        {
+          "file": "ui/labels/stage_select_normal.png",
+          "x": 708,
+          "y": 605,
+          "w": 503,
+          "h": 69,
+          "role": "menu item 1",
+          "normal": "ui/labels/stage_select_normal.png",
+          "selected_file": "ui/labels/stage_select_selected.png"
+        },
+        {
+          "file": "ui/labels/main_menu_normal.png",
+          "x": 740,
+          "y": 701,
+          "w": 440,
+          "h": 68,
+          "role": "menu item 2",
+          "normal": "ui/labels/main_menu_normal.png",
+          "selected_file": "ui/labels/main_menu_selected.png"
+        },
+        {
+          "file": "ui/hint_gameover.png",
+          "x": 472,
+          "y": 960,
+          "w": 976,
+          "h": 66,
+          "role": "hint bar"
+        }
+      ],
+      "overlay_red_tint_rgba": [
+        90,
+        0,
+        0,
+        60
+      ],
+      "note": "background = the game scene drawn normally (characters stopped), then black alpha 0.6 and a red quad (90,0,0) alpha 60/255. R works as a shortcut for RETRY."
+    }
+  }
+}

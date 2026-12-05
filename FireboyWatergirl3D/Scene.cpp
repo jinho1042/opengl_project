@@ -214,10 +214,9 @@ void drawScene(const Camera& cam, float aspect,
 void drawOverlay(const Game& game)
 {
     GLuint tex = 0;
-    if (game.mode == GameMode::Title)         tex = texTitle;
-    else if (game.mode == GameMode::GameOver) tex = texGameOver;
-    else if (game.mode == GameMode::Clear)    tex = (game.stage >= Game::LAST_STAGE) ? texAllClear : texClear;
-    else if (game.bannerTime > 0.0f && game.stage >= 1 && game.stage <= Game::LAST_STAGE)
+    // 시작 / 스테이지 선택 / 일시정지 / 종료 확인 / 게임 오버 화면은 Menu.cpp가 그림
+    if (game.mode == GameMode::Clear)    tex = (game.stage >= Game::LAST_STAGE) ? texAllClear : texClear;
+    else if (game.mode == GameMode::Playing && game.bannerTime > 0.0f && game.stage >= 1 && game.stage <= Game::LAST_STAGE)
         tex = texStage[game.stage - 1];      // 플레이 시작 직후 "STAGE n" 안내
     if (tex == 0) return;
 

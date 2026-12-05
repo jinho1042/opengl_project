@@ -41,10 +41,11 @@ void Game::resetStage(Character& fireboy, Character& watergirl, Level& level)
     }
 
     exits[0].occupied = exits[1].occupied = false;
+    deathKnown = false;
     bannerTime = 2.5f;   // 스테이지 이름 안내 2.5초
 }
 
-bool Game::touchesDeadlyLiquid(const Character& c) const
+bool Game::touchesDeadlyLiquid(const Character& c, HazardType& hit) const
 {
     AABB body = characterAABB(c.position);
     for (const Hazard& h : hazards) {
@@ -56,7 +57,7 @@ bool Game::touchesDeadlyLiquid(const Character& c) const
         AABB pool;
         pool.min = h.position - glm::vec3(h.size.x * 0.5f - HAZARD_MARGIN, 0.0f, h.size.y * 0.5f - HAZARD_MARGIN);
         pool.max = h.position + glm::vec3(h.size.x * 0.5f - HAZARD_MARGIN, 0.1f, h.size.y * 0.5f - HAZARD_MARGIN);
-        if (overlapXZ(body, pool)) return true;
+        if (overlapXZ(body, pool)) { hit = h.type; return true; }
     }
     return false;
 }
@@ -74,8 +75,15 @@ void Game::update(const Character& fireboy, const Character& watergirl)
 {
     if (mode != GameMode::Playing) return;
 
-    // 1. 게임 오버: 한 명이라도 맞지 않는 액체에 빠지면
-    if (touchesDeadlyLiquid(fireboy) || touchesDeadlyLiquid(watergirl)) {
+    // 1. 게임 오버: 한 명이라도 맞지 않는 액체에 빠지면 (누가 무엇에 빠졌는지 기억)
+    HazardType hit;
+    const Character* dead = nullptr;
+    if (touchesDeadlyLiquid(fireboy, hit))        dead = &fireboy;
+    else if (touchesDeadlyLiquid(watergirl, hit)) dead = &watergirl;
+    if (dead) {
+        deathKnown = true;
+        deadCharacter = dead->type;
+        deadHazard = hit;
         mode = GameMode::GameOver;
         return;
     }
