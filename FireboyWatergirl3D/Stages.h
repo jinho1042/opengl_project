@@ -1,15 +1,16 @@
-#pragma once
+ï»¿#pragma once
 
 struct Level;
 struct Game;
 struct Character;
 
 // ---------------------------------------------------------------
-// ½ºÅ×ÀÌÁö ¹èÄ¡   (¼ÛÁøÈ£)
-//   ÇÑ ÇÔ¼ö°¡ ÇÑ ½ºÅ×ÀÌÁö ÀüÃ¼¸¦ Ã¤¿ò:
-//   ¹æ(¹Ù´Ú/º®), ÁöÇü, »óÀÚ, ·¹¹ö, ½ºÀ§Ä¡, ¹ßÆÇ(Level) + ¿õµ¢ÀÌ, Ãâ±¸(Game) + Ä³¸¯ÅÍ ½ÃÀÛ À§Ä¡
-//   Game::resetStage()°¡ ½ºÅ×ÀÌÁö ¹øÈ£¿¡ ¸Â´Â ÇÔ¼ö¸¦ ºÎ¸§
+// ìŠ¤í…Œì´ì§€ ë°°ì¹˜   (ì†¡ì§„í˜¸)
+//   í•œ í•¨ìˆ˜ê°€ í•œ ìŠ¤í…Œì´ì§€ ì „ì²´ë¥¼ ì±„ì›€:
+//   ë°©(ë°”ë‹¥/ë²½), ì§€í˜•, ìƒì, ë ˆë²„, ìŠ¤ìœ„ì¹˜, ë°œíŒ(Level) + ì›…ë©ì´, ì¶œêµ¬(Game) + ìºë¦­í„° ì‹œì‘ ìœ„ì¹˜
+//   Game::resetStage()ê°€ ìŠ¤í…Œì´ì§€ ë²ˆí˜¸ì— ë§ëŠ” í•¨ìˆ˜ë¥¼ ë¶€ë¦„
 // ---------------------------------------------------------------
 
-void buildStage1(Level& level, Game& game, Character& fireboy, Character& watergirl);
-
+void buildStage1(Level& level, Game& game, Character& fireboy, Character& watergirl);   // ìˆ²ì˜ ì‚¬ì›
+void buildStage2(Level& level, Game& game, Character& fireboy, Character& watergirl);   // ë¬¼ì˜ ì‚¬ì›
+void buildStage3(Level& level, Game& game, Character& fireboy, Character& watergirl);   // ìŒë‘¥ì´ íƒ‘

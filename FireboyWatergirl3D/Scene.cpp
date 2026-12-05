@@ -1,4 +1,4 @@
-#include "Scene.h"
+ï»¿#include "Scene.h"
 #include "Shader.h"
 #include "Mesh.h"
 #include "Texture.h"
@@ -11,25 +11,26 @@
 #include <iostream>
 #include <string>
 
-// ---------------- ÀÌ ÆÄÀÏ ¾È¿¡¼­¸¸ ¾²´Â °Íµé ----------------
+// ---------------- ì´ íŒŒì¼ ì•ˆì—ì„œë§Œ ì“°ëŠ” ê²ƒë“¤ ----------------
 static Shader gShader;
 static Mesh   gCube;
 static Mesh   gQuad;
 
 static GLuint texWall, texFloor, texLava, texWater, texPoison;
-static GLuint texTitle, texGameOver, texClear;
+static GLuint texTitle, texGameOver, texClear, texAllClear;
+static GLuint texStage[Game::LAST_STAGE];
 
-static const glm::vec3 MAIN_LIGHT_POS(6.0f, 26.0f, -24.0f);   // ¹æ ¾ÕÂÊ ³ôÀº °÷ (°è´Ü½Ä ÁöÇü ¾Õ¸éÀÌ Àß º¸ÀÌ°Ô)
-static const glm::vec3 MAIN_LIGHT_COLOR(0.85f, 0.82f, 0.78f);   // »ìÂ¦ ¾îµÓ°Ô: ¿ë¾Ï ºûÀÌ Àß º¸ÀÌµµ·Ï
-static const int MAX_POINT_LIGHTS = 8;                          // fragment.glsl°ú °°Àº °ª
+static const glm::vec3 MAIN_LIGHT_POS(6.0f, 26.0f, -24.0f);   // ë°© ì•ìª½ ë†’ì€ ê³³ (ê³„ë‹¨ì‹ ì§€í˜• ì•ë©´ì´ ì˜ ë³´ì´ê²Œ)
+static const glm::vec3 MAIN_LIGHT_COLOR(0.85f, 0.82f, 0.78f);   // ì‚´ì§ ì–´ë‘¡ê²Œ: ìš©ì•” ë¹›ì´ ì˜ ë³´ì´ë„ë¡
+static const int MAX_POINT_LIGHTS = 8;                          // fragment.glslê³¼ ê°™ì€ ê°’
 
-// ÅØ½ºÃ³ ÀÔÈù ¹Ú½º ÇÏ³ª ±×¸®±â (center = ¹Ú½º ÇÑ°¡¿îµ¥)
-//   uvScale : ÅØ½ºÃ³ ¹İº¹ È½¼ö (¹Ú½º°¡ Å©¸é Å©°Ô ÇØ¾ß ¾È ´Ã¾î³ª º¸ÀÓ)
-//   uvOffset: ÅØ½ºÃ³¸¦ ¹Ğ¾î³»´Â ¾ç (½Ã°£¿¡ µû¶ó ¹Ù²Ù¸é Èå¸£´Â °ÍÃ³·³ º¸ÀÓ)
-//   emissive: 0 = º¸Åë, 1 = ½º½º·Î ºû³²
+// í…ìŠ¤ì²˜ ì…íŒ ë°•ìŠ¤ í•˜ë‚˜ ê·¸ë¦¬ê¸° (center = ë°•ìŠ¤ í•œê°€ìš´ë°)
+//   uvScale : í…ìŠ¤ì²˜ ë°˜ë³µ íšŸìˆ˜ (ë°•ìŠ¤ê°€ í¬ë©´ í¬ê²Œ í•´ì•¼ ì•ˆ ëŠ˜ì–´ë‚˜ ë³´ì„)
+//   uvOffset: í…ìŠ¤ì²˜ë¥¼ ë°€ì–´ë‚´ëŠ” ì–‘ (ì‹œê°„ì— ë”°ë¼ ë°”ê¾¸ë©´ íë¥´ëŠ” ê²ƒì²˜ëŸ¼ ë³´ì„)
+//   emissive: 0 = ë³´í†µ, 1 = ìŠ¤ìŠ¤ë¡œ ë¹›ë‚¨
 static void drawTexturedBox(const glm::vec3& center, const glm::vec3& size, GLuint texture,
-    const glm::vec2& uvScale, const glm::vec2& uvOffset = glm::vec2(0.0f),
-    float emissive = 0.0f)
+                            const glm::vec2& uvScale, const glm::vec2& uvOffset = glm::vec2(0.0f),
+                            float emissive = 0.0f)
 {
     glm::mat4 model = glm::translate(glm::mat4(1.0f), center);
     model = glm::scale(model, size);
@@ -38,7 +39,7 @@ static void drawTexturedBox(const glm::vec3& center, const glm::vec3& size, GLui
     glBindTexture(GL_TEXTURE_2D, texture);
 
     gShader.setMat4("model", model);
-    gShader.setVec3("objectColor", glm::vec3(1.0f));   // ÅØ½ºÃ³ »ö ±×´ë·Î
+    gShader.setVec3("objectColor", glm::vec3(1.0f));   // í…ìŠ¤ì²˜ ìƒ‰ ê·¸ëŒ€ë¡œ
     gShader.setInt("useTexture", texture != 0 ? 1 : 0);
     gShader.setVec2("uvScale", uvScale);
     gShader.setVec2("uvOffset", uvOffset);
@@ -46,9 +47,9 @@ static void drawTexturedBox(const glm::vec3& center, const glm::vec3& size, GLui
     gCube.draw();
 }
 
-// »ö¸¸ Ä¥ÇÑ ¹Ú½º (center = ¹Ú½º ÇÑ°¡¿îµ¥)
+// ìƒ‰ë§Œ ì¹ í•œ ë°•ìŠ¤ (center = ë°•ìŠ¤ í•œê°€ìš´ë°)
 static void drawColorBox(const glm::mat4& parent, const glm::vec3& offset, const glm::vec3& size,
-    const glm::vec3& color, float emissive = 0.0f)
+                         const glm::vec3& color, float emissive = 0.0f)
 {
     glm::mat4 model = glm::translate(parent, offset);
     model = glm::scale(model, size);
@@ -59,44 +60,44 @@ static void drawColorBox(const glm::mat4& parent, const glm::vec3& offset, const
     gCube.draw();
 }
 
-// ºí·Ï Å©±â¿¡ ¸Â´Â ÅØ½ºÃ³ ¹İº¹ È½¼ö (2Ä­¸¶´Ù ÅØ½ºÃ³ ÇÑ Àå)
-// Å¥ºêÀÇ °¢ ¸éÀº ÀÚ±â ¸éÀÇ µÎ ÃàÀ¸·Î 0~1 ÅØ½ºÃ³ ÁÂÇ¥¸¦ °¡Áö¹Ç·Î,
-// °¡Àå Å« µÎ Ãà(= ´«¿¡ Àß º¸ÀÌ´Â Å« ¸é) ±âÁØÀ¸·Î ¸ÂÃã
-//   º® (22 x 6 x 1)  ¡æ x, y  ¡æ (11, 3)
-//   º® (1 x 6 x 20)  ¡æ z, y  ¡æ (10, 3)
-//   ¹Ù´Ú (20 x 0.5 x 20) ¡æ x, z ¡æ (10, 10)
+// ë¸”ë¡ í¬ê¸°ì— ë§ëŠ” í…ìŠ¤ì²˜ ë°˜ë³µ íšŸìˆ˜ (2ì¹¸ë§ˆë‹¤ í…ìŠ¤ì²˜ í•œ ì¥)
+// íë¸Œì˜ ê° ë©´ì€ ìê¸° ë©´ì˜ ë‘ ì¶•ìœ¼ë¡œ 0~1 í…ìŠ¤ì²˜ ì¢Œí‘œë¥¼ ê°€ì§€ë¯€ë¡œ,
+// ê°€ì¥ í° ë‘ ì¶•(= ëˆˆì— ì˜ ë³´ì´ëŠ” í° ë©´) ê¸°ì¤€ìœ¼ë¡œ ë§ì¶¤
+//   ë²½ (22 x 6 x 1)  â†’ x, y  â†’ (11, 3)
+//   ë²½ (1 x 6 x 20)  â†’ z, y  â†’ (10, 3)
+//   ë°”ë‹¥ (20 x 0.5 x 20) â†’ x, z â†’ (10, 10)
 static glm::vec2 uvScaleForSize(const glm::vec3& size)
 {
     const float TILE = 2.0f;
     float u, v;
-    if (size.x <= size.y && size.x <= size.z) { u = size.z; v = size.y; }   // x°¡ Á¦ÀÏ ¾ãÀ½ ¡æ ¿·¸é(z, y)
-    else if (size.z <= size.y) { u = size.x; v = size.y; }   // z°¡ Á¦ÀÏ ¾ãÀ½ ¡æ ¾Õ¸é(x, y)
-    else { u = size.x; v = size.z; }   // y°¡ Á¦ÀÏ ¾ãÀ½ ¡æ À­¸é(x, z)
+    if (size.x <= size.y && size.x <= size.z) { u = size.z; v = size.y; }   // xê°€ ì œì¼ ì–‡ìŒ â†’ ì˜†ë©´(z, y)
+    else if (size.z <= size.y)                { u = size.x; v = size.y; }   // zê°€ ì œì¼ ì–‡ìŒ â†’ ì•ë©´(x, y)
+    else                                      { u = size.x; v = size.z; }   // yê°€ ì œì¼ ì–‡ìŒ â†’ ìœ—ë©´(x, z)
     return glm::vec2(fmaxf(1.0f, u / TILE), fmaxf(1.0f, v / TILE));
 }
 
-// Ãâ±¸ ¹®: »ö±ò ¹®Æ² + ¾ÈÂÊ ºû³ª´Â ÆÇ + À§¿¡ Ç¥½Ä
-// ÁÖÀÎÀÌ ¹® ¾Õ¿¡ ¼­ ÀÖÀ¸¸é ÆÇÀÌ ´õ ¹à°Ô ºû³²
+// ì¶œêµ¬ ë¬¸: ìƒ‰ê¹” ë¬¸í‹€ + ì•ˆìª½ ë¹›ë‚˜ëŠ” íŒ + ìœ„ì— í‘œì‹
+// ì£¼ì¸ì´ ë¬¸ ì•ì— ì„œ ìˆìœ¼ë©´ íŒì´ ë” ë°ê²Œ ë¹›ë‚¨
 static void drawExit(const Exit& exit, float time)
 {
     bool fire = (exit.owner == CharacterType::Fire);
     glm::vec3 frameColor = fire ? glm::vec3(0.85f, 0.25f, 0.08f) : glm::vec3(0.12f, 0.40f, 0.90f);
-    glm::vec3 glowColor = fire ? glm::vec3(1.00f, 0.55f, 0.15f) : glm::vec3(0.35f, 0.75f, 1.00f);
+    glm::vec3 glowColor  = fire ? glm::vec3(1.00f, 0.55f, 0.15f) : glm::vec3(0.35f, 0.75f, 1.00f);
 
-    const float W = 1.6f, H = 2.4f, D = 0.3f, T = 0.2f;   // ³Êºñ, ³ôÀÌ, µÎ²², ¹®Æ² ±½±â
+    const float W = 1.6f, H = 2.4f, D = 0.3f, T = 0.2f;   // ë„ˆë¹„, ë†’ì´, ë‘ê»˜, ë¬¸í‹€ êµµê¸°
     glm::mat4 base = glm::translate(glm::mat4(1.0f), exit.position);
 
-    // ¹®Æ² (¿ŞÂÊ ±âµÕ, ¿À¸¥ÂÊ ±âµÕ, À§ °¡·Î´ë)
+    // ë¬¸í‹€ (ì™¼ìª½ ê¸°ë‘¥, ì˜¤ë¥¸ìª½ ê¸°ë‘¥, ìœ„ ê°€ë¡œëŒ€)
     drawColorBox(base, glm::vec3(-(W - T) * 0.5f, H * 0.5f, 0.0f), glm::vec3(T, H, D), frameColor);
-    drawColorBox(base, glm::vec3((W - T) * 0.5f, H * 0.5f, 0.0f), glm::vec3(T, H, D), frameColor);
+    drawColorBox(base, glm::vec3( (W - T) * 0.5f, H * 0.5f, 0.0f), glm::vec3(T, H, D), frameColor);
     drawColorBox(base, glm::vec3(0.0f, H - T * 0.5f, 0.0f), glm::vec3(W, T, D), frameColor);
 
-    // ¾ÈÂÊ ÆÇ: ÃµÃµÈ÷ ¼û ½¬µí ¹à¾ÆÁ³´Ù ¾îµÎ¿öÁü, µµÂøÇÏ¸é ÃÖ´ë·Î
+    // ì•ˆìª½ íŒ: ì²œì²œíˆ ìˆ¨ ì‰¬ë“¯ ë°ì•„ì¡Œë‹¤ ì–´ë‘ì›Œì§, ë„ì°©í•˜ë©´ ìµœëŒ€ë¡œ
     float pulse = 0.45f + 0.15f * sinf(time * 3.0f);
     float glow = exit.occupied ? 1.0f : pulse;
     drawColorBox(base, glm::vec3(0.0f, (H - T) * 0.5f, 0.05f), glm::vec3(W - 2 * T, H - T, 0.08f), glowColor, glow);
 
-    // À§ Ç¥½Ä: 45µµ µ¹¸° ÀÛÀº Å¥ºê°¡ ÃµÃµÈ÷ È¸Àü
+    // ìœ„ í‘œì‹: 45ë„ ëŒë¦° ì‘ì€ íë¸Œê°€ ì²œì²œíˆ íšŒì „
     glm::mat4 mark = glm::translate(base, glm::vec3(0.0f, H + 0.35f, 0.0f));
     mark = glm::rotate(mark, time * 1.5f, glm::vec3(0.0f, 1.0f, 0.0f));
     mark = glm::rotate(mark, glm::radians(45.0f), glm::vec3(0.0f, 0.0f, 1.0f));
@@ -108,31 +109,36 @@ bool initScene()
     glEnable(GL_DEPTH_TEST);
 
     if (!gShader.load("shaders/vertex.glsl", "shaders/fragment.glsl")) {
-        std::cout << "¼ÎÀÌ´õ ·Îµå ½ÇÆĞ - shaders Æú´õ À§Ä¡¸¦ È®ÀÎÇÏ¼¼¿ä\n";
+        std::cout << "ì…°ì´ë” ë¡œë“œ ì‹¤íŒ¨ - shaders í´ë” ìœ„ì¹˜ë¥¼ í™•ì¸í•˜ì„¸ìš”\n";
         return false;
     }
     gCube = createCube();
     gQuad = createQuad();
 
-    texWall = loadTexture("textures/stone_wall.png");
-    texFloor = loadTexture("textures/stone_floor.png");
-    texLava = loadTexture("textures/lava.png");
-    texWater = loadTexture("textures/water.png");
-    texPoison = loadTexture("textures/poison.png");
-    texTitle = loadTexture("textures/screen_title.png");
+    texWall     = loadTexture("textures/stone_wall.png");
+    texFloor    = loadTexture("textures/stone_floor.png");
+    texLava     = loadTexture("textures/lava.png");
+    texWater    = loadTexture("textures/water.png");
+    texPoison   = loadTexture("textures/poison.png");
+    texTitle    = loadTexture("textures/screen_title.png");
     texGameOver = loadTexture("textures/screen_gameover.png");
-    texClear = loadTexture("textures/screen_clear.png");
+    texClear    = loadTexture("textures/screen_clear.png");
+    texAllClear = loadTexture("textures/screen_allclear.png");
+    for (int i = 0; i < Game::LAST_STAGE; ++i) {
+        std::string path = "textures/screen_stage" + std::to_string(i + 1) + ".png";
+        texStage[i] = loadTexture(path.c_str());
+    }
     if (!texWall || !texFloor || !texLava || !texWater || !texPoison)
-        std::cout << "ÅØ½ºÃ³ ÀÏºÎ¸¦ ¸ø ÀĞÀ½ - textures Æú´õ À§Ä¡¸¦ È®ÀÎÇÏ¼¼¿ä (»ö¸¸À¸·Î ±×·ÁÁü)\n";
+        std::cout << "í…ìŠ¤ì²˜ ì¼ë¶€ë¥¼ ëª» ì½ìŒ - textures í´ë” ìœ„ì¹˜ë¥¼ í™•ì¸í•˜ì„¸ìš” (ìƒ‰ë§Œìœ¼ë¡œ ê·¸ë ¤ì§)\n";
 
     gShader.use();
-    gShader.setInt("tex", 0);   // ¼ÎÀÌ´õÀÇ tex´Â 0¹ø ÅØ½ºÃ³ ½½·ÔÀ» ÀĞÀ½
+    gShader.setInt("tex", 0);   // ì…°ì´ë”ì˜ texëŠ” 0ë²ˆ í…ìŠ¤ì²˜ ìŠ¬ë¡¯ì„ ì½ìŒ
     return true;
 }
 
 void drawScene(const Camera& cam, float aspect,
-    const Character& fireboy, const Character& watergirl,
-    const Level& level, const Game& game, float time)
+               const Character& fireboy, const Character& watergirl,
+               const Level& level, const Game& game, float time)
 {
     gShader.use();
     gShader.setMat4("view", cam.viewMatrix());
@@ -141,8 +147,8 @@ void drawScene(const Camera& cam, float aspect,
     gShader.setVec3("lightPos", MAIN_LIGHT_POS);
     gShader.setVec3("lightColor", MAIN_LIGHT_COLOR);
 
-    // ---- Á¡±¤¿ø: ¿ë¾Ï À§ ºÓÀº ºû(±ôºıÀÓ), µ¶¾× À§ ÃÊ·Ï ºû ----
-    // ¿©·¯ sinÀ» ¼¯À¸¸é ºÒ±ÔÄ¢ÇÏ°Ô ±ôºıÀÌ´Â °ÍÃ³·³ º¸ÀÓ
+    // ---- ì ê´‘ì›: ìš©ì•” ìœ„ ë¶‰ì€ ë¹›(ê¹œë¹¡ì„), ë…ì•¡ ìœ„ ì´ˆë¡ ë¹› ----
+    // ì—¬ëŸ¬ sinì„ ì„ìœ¼ë©´ ë¶ˆê·œì¹™í•˜ê²Œ ê¹œë¹¡ì´ëŠ” ê²ƒì²˜ëŸ¼ ë³´ì„
     float flicker = 2.6f + 0.4f * sinf(time * 7.0f) + 0.3f * sinf(time * 13.0f + 1.0f);
     int lightCount = 0;
     for (const Hazard& h : game.hazards) {
@@ -150,7 +156,7 @@ void drawScene(const Camera& cam, float aspect,
         glm::vec3 color;
         if (h.type == HazardType::Lava)        color = glm::vec3(1.0f, 0.35f, 0.05f) * flicker;
         else if (h.type == HazardType::Poison) color = glm::vec3(0.3f, 0.9f, 0.1f) * 0.6f;
-        else continue;   // ¹°Àº ºû ¾øÀ½
+        else continue;   // ë¬¼ì€ ë¹› ì—†ìŒ
         std::string idx = std::to_string(lightCount);
         gShader.setVec3(("pointLightPos[" + idx + "]").c_str(), h.position + glm::vec3(0.0f, 0.8f, 0.0f));
         gShader.setVec3(("pointLightColor[" + idx + "]").c_str(), color);
@@ -158,15 +164,15 @@ void drawScene(const Camera& cam, float aspect,
     }
     gShader.setInt("numPointLights", lightCount);
 
-    // ---- ¹Ù´Ú, º®, ÅÎ : ¹æ¹Î LevelÀÇ ºí·Ï Áß material ÀÌ ÁöÁ¤µÈ °Í¿¡ ÅØ½ºÃ³¸¦ ÀÔÈû ----
+    // ---- ë°”ë‹¥, ë²½, í„± : ë°©ë¯¼ Levelì˜ ë¸”ë¡ ì¤‘ material ì´ ì§€ì •ëœ ê²ƒì— í…ìŠ¤ì²˜ë¥¼ ì…í˜ ----
     for (const StaticBlock& b : level.blocks) {
-        if (b.material == Material::Color) continue;   // »ö¸¸ ¾²´Â ºí·ÏÀº level.draw()°¡ ±×¸²
+        if (b.material == Material::Color) continue;   // ìƒ‰ë§Œ ì“°ëŠ” ë¸”ë¡ì€ level.draw()ê°€ ê·¸ë¦¼
         GLuint tex = (b.material == Material::StoneFloor) ? texFloor : texWall;
-        glm::vec3 center = b.position + glm::vec3(0.0f, b.size.y * 0.5f, 0.0f);   // LevelÀº ¹Ù´Ú¸é °¡¿îµ¥ ±âÁØ
+        glm::vec3 center = b.position + glm::vec3(0.0f, b.size.y * 0.5f, 0.0f);   // Levelì€ ë°”ë‹¥ë©´ ê°€ìš´ë° ê¸°ì¤€
         drawTexturedBox(center, b.size, tex, uvScaleForSize(b.size));
     }
 
-    // ---- ¿õµ¢ÀÌ (GameStateÀÇ hazards) : uvOffsetÀ» ½Ã°£¿¡ µû¶ó ¹Ù²ã¼­ Èå¸£°Ô ----
+    // ---- ì›…ë©ì´ (GameStateì˜ hazards) : uvOffsetì„ ì‹œê°„ì— ë”°ë¼ ë°”ê¿”ì„œ íë¥´ê²Œ ----
     for (const Hazard& h : game.hazards) {
         glm::vec3 size(h.size.x, 0.05f, h.size.y);
         glm::vec3 center = h.position + glm::vec3(0.0f, 0.035f, 0.0f);
@@ -179,20 +185,20 @@ void drawScene(const Camera& cam, float aspect,
             drawTexturedBox(center, size, texPoison, uv, glm::vec2(time * 0.01f, -time * 0.02f), 0.35f);
     }
 
-    // ---- ¿©±âºÎÅÍ´Â ÅØ½ºÃ³ ¾øÀÌ »ö¸¸ ¾²´Â ¹°Ã¼ ----
-    // À§¿¡¼­ ¾´ ÅØ½ºÃ³/ºû³² ¼³Á¤ÀÌ ³²¾Æ ÀÖÀ¸¸é Ä³¸¯ÅÍ¿Í »óÀÚ±îÁö ¿ë¾ÏÃ³·³ º¸ÀÌ¹Ç·Î ÃÊ±âÈ­
+    // ---- ì—¬ê¸°ë¶€í„°ëŠ” í…ìŠ¤ì²˜ ì—†ì´ ìƒ‰ë§Œ ì“°ëŠ” ë¬¼ì²´ ----
+    // ìœ„ì—ì„œ ì“´ í…ìŠ¤ì²˜/ë¹›ë‚¨ ì„¤ì •ì´ ë‚¨ì•„ ìˆìœ¼ë©´ ìºë¦­í„°ì™€ ìƒìê¹Œì§€ ìš©ì•”ì²˜ëŸ¼ ë³´ì´ë¯€ë¡œ ì´ˆê¸°í™”
     gShader.setInt("useTexture", 0);
     gShader.setFloat("emissive", 0.0f);
     gShader.setVec2("uvScale", glm::vec2(1.0f));
     gShader.setVec2("uvOffset", glm::vec2(0.0f));
 
-    // Ãâ±¸ 2°³
+    // ì¶œêµ¬ 2ê°œ
     for (const Exit& e : game.exits)
         drawExit(e, time);
 
-    // Ä³¸¯ÅÍ (µÎ È­¸é ¸ğµÎ µÑ ´Ù ±×¸²)
-    // ´Ü, º® ¶§¹®¿¡ Ä«¸Ş¶ó°¡ ¸Ó¸® ¹Ù·Î µÚ±îÁö ´ç°ÜÁ³À¸¸é ±× Ä³¸¯ÅÍ´Â ¾È ±×¸²
-    // (¸öÀÌ È­¸éÀ» ²Ë Ã¤¿ì´Â ´ë½Å Ä³¸¯ÅÍ ´«À¸·Î º¸´Â 1ÀÎÄªÃ³·³ º¸ÀÓ)
+    // ìºë¦­í„° (ë‘ í™”ë©´ ëª¨ë‘ ë‘˜ ë‹¤ ê·¸ë¦¼)
+    // ë‹¨, ë²½ ë•Œë¬¸ì— ì¹´ë©”ë¼ê°€ ë¨¸ë¦¬ ë°”ë¡œ ë’¤ê¹Œì§€ ë‹¹ê²¨ì¡Œìœ¼ë©´ ê·¸ ìºë¦­í„°ëŠ” ì•ˆ ê·¸ë¦¼
+    // (ëª¸ì´ í™”ë©´ì„ ê½‰ ì±„ìš°ëŠ” ëŒ€ì‹  ìºë¦­í„° ëˆˆìœ¼ë¡œ ë³´ëŠ” 1ì¸ì¹­ì²˜ëŸ¼ ë³´ì„)
     gShader.setInt("useTexture", 0);
     gShader.setFloat("emissive", 0.0f);
     auto tooClose = [&](const Character& c) {
@@ -201,31 +207,33 @@ void drawScene(const Camera& cam, float aspect,
     if (!tooClose(fireboy))   fireboy.draw(gShader, gCube);
     if (!tooClose(watergirl)) watergirl.draw(gShader, gCube);
 
-    // »óÀÚ, »ö ºí·Ï, ¹ßÆÇ, ·¹¹ö, ½ºÀ§Ä¡ (¹æ¹Î Level.cpp)
+    // ìƒì, ìƒ‰ ë¸”ë¡, ë°œíŒ, ë ˆë²„, ìŠ¤ìœ„ì¹˜ (ë°©ë¯¼ Level.cpp)
     level.draw(gShader, gCube);
 }
 
-void drawOverlay(GameMode mode)
+void drawOverlay(const Game& game)
 {
     GLuint tex = 0;
-    if (mode == GameMode::Title)         tex = texTitle;
-    else if (mode == GameMode::GameOver) tex = texGameOver;
-    else if (mode == GameMode::Clear)    tex = texClear;
-    if (tex == 0) return;   // ÇÃ·¹ÀÌ ÁßÀÌ¸é ¾Æ¹«°Íµµ ¾È ±×¸²
+    if (game.mode == GameMode::Title)         tex = texTitle;
+    else if (game.mode == GameMode::GameOver) tex = texGameOver;
+    else if (game.mode == GameMode::Clear)    tex = (game.stage >= Game::LAST_STAGE) ? texAllClear : texClear;
+    else if (game.bannerTime > 0.0f && game.stage >= 1 && game.stage <= Game::LAST_STAGE)
+        tex = texStage[game.stage - 1];      // í”Œë ˆì´ ì‹œì‘ ì§í›„ "STAGE n" ì•ˆë‚´
+    if (tex == 0) return;
 
-    // 3D Àå¸é À§¿¡ µ¤¾î ±×¸²: ±íÀÌ °Ë»ç ²ô°í, png Åõ¸íµµ(¾ËÆÄ)·Î µÚ È­¸éÀÌ ºñÄ¡°Ô
+    // 3D ì¥ë©´ ìœ„ì— ë®ì–´ ê·¸ë¦¼: ê¹Šì´ ê²€ì‚¬ ë„ê³ , png íˆ¬ëª…ë„(ì•ŒíŒŒ)ë¡œ ë’¤ í™”ë©´ì´ ë¹„ì¹˜ê²Œ
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     gShader.use();
-    // ºä/Åõ¿µÀ» ´ÜÀ§ Çà·Ä·Î ¡æ È­¸é ÁÂÇ¥(-1 ~ 1)¿¡ ¹Ù·Î ±×¸². »ç°¢Çü(-0.5 ~ 0.5)À» 2¹è·Î Å°¿ö È­¸é ÀüÃ¼¸¦ µ¤À½
+    // ë·°/íˆ¬ì˜ì„ ë‹¨ìœ„ í–‰ë ¬ë¡œ â†’ í™”ë©´ ì¢Œí‘œ(-1 ~ 1)ì— ë°”ë¡œ ê·¸ë¦¼. ì‚¬ê°í˜•(-0.5 ~ 0.5)ì„ 2ë°°ë¡œ í‚¤ì›Œ í™”ë©´ ì „ì²´ë¥¼ ë®ìŒ
     gShader.setMat4("view", glm::mat4(1.0f));
     gShader.setMat4("projection", glm::mat4(1.0f));
     gShader.setMat4("model", glm::scale(glm::mat4(1.0f), glm::vec3(2.0f, 2.0f, 1.0f)));
     gShader.setInt("useTexture", 1);
-    gShader.setFloat("emissive", 1.0f);                         // Á¶¸í ¹«½ÃÇÏ°í ±×¸² »ö ±×´ë·Î
-    gShader.setVec3("objectColor", glm::vec3(1.0f / 1.15f));    // ¼ÎÀÌ´õÀÇ ºû³² ¹à±â(¡¿1.15) »ó¼â
+    gShader.setFloat("emissive", 1.0f);                         // ì¡°ëª… ë¬´ì‹œí•˜ê³  ê·¸ë¦¼ ìƒ‰ ê·¸ëŒ€ë¡œ
+    gShader.setVec3("objectColor", glm::vec3(1.0f / 1.15f));    // ì…°ì´ë”ì˜ ë¹›ë‚¨ ë°ê¸°(Ã—1.15) ìƒì‡„
     gShader.setVec2("uvScale", glm::vec2(1.0f));
     gShader.setVec2("uvOffset", glm::vec2(0.0f));
 

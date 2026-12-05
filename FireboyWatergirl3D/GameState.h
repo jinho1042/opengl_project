@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <gl/glm/glm.hpp>
 #include <vector>
 #include "Character.h"
@@ -6,54 +6,55 @@
 struct Level;
 
 // ---------------------------------------------------------------
-// °ÔÀÓ ÁøÇà »óÅÂ + À§Çè ÁöÇü(¿õµ¢ÀÌ) + Ãâ±¸   (¼ÛÁøÈ£)
+// ê²Œì„ ì§„í–‰ ìƒíƒœ + ìœ„í—˜ ì§€í˜•(ì›…ë©ì´) + ì¶œêµ¬   (ì†¡ì§„í˜¸)
 //
-//   Title    : ½ÃÀÛ È­¸é.       Enter ¡æ Playing
-//   Playing  : ÇÃ·¹ÀÌ Áß.       ¾×Ã¼¿¡ ºüÁö¸é GameOver, µÑ ´Ù Ãâ±¸¿¡ ¼­¸é Clear
-//   GameOver : °ÔÀÓ ¿À¹ö È­¸é.  R ¡æ ½ºÅ×ÀÌÁö Ã³À½ºÎÅÍ
-//   Clear    : Å¬¸®¾î È­¸é.     Enter ¡æ ´ÙÀ½ ½ºÅ×ÀÌÁö (¸¶Áö¸·ÀÌ¸é Á¾·á)
+//   Title    : ì‹œì‘ í™”ë©´.       Enter â†’ Playing
+//   Playing  : í”Œë ˆì´ ì¤‘.       ì•¡ì²´ì— ë¹ ì§€ë©´ GameOver, ë‘˜ ë‹¤ ì¶œêµ¬ì— ì„œë©´ Clear
+//   GameOver : ê²Œì„ ì˜¤ë²„ í™”ë©´.  R â†’ ìŠ¤í…Œì´ì§€ ì²˜ìŒë¶€í„°
+//   Clear    : í´ë¦¬ì–´ í™”ë©´.     Enter â†’ ë‹¤ìŒ ìŠ¤í…Œì´ì§€ (ë§ˆì§€ë§‰ì´ë©´ ì¢…ë£Œ)
 //
-// À§Ä¡(position)´Â Level°ú ¶È°°ÀÌ "¹Ù´Ú¸é °¡¿îµ¥" ±âÁØ
+// ìœ„ì¹˜(position)ëŠ” Levelê³¼ ë˜‘ê°™ì´ "ë°”ë‹¥ë©´ ê°€ìš´ë°" ê¸°ì¤€
 // ---------------------------------------------------------------
 
 enum class GameMode { Title, Playing, GameOver, Clear };
 
 enum class HazardType { Lava, Water, Poison };
 
-// ¿õµ¢ÀÌ: ¹Ù´Ú¿¡ ±ò¸° ³³ÀÛÇÑ ¾×Ã¼
+// ì›…ë©ì´: ë°”ë‹¥ì— ê¹”ë¦° ë‚©ì‘í•œ ì•¡ì²´
 struct Hazard
 {
     HazardType type = HazardType::Lava;
     glm::vec3 position = glm::vec3(0.0f);
-    glm::vec2 size = glm::vec2(2.0f, 2.0f);   // °¡·Î(x), ¼¼·Î(z)
+    glm::vec2 size = glm::vec2(2.0f, 2.0f);   // ê°€ë¡œ(x), ì„¸ë¡œ(z)
 };
 
-// Ãâ±¸ ¹®: ¹® ¾Õ ¹Ù´Ú¿¡ ¼­ ÀÖÀ¸¸é µµÂø (ÀÚ±â »ö Ä³¸¯ÅÍ¸¸)
-// ¹®Àº -z ÂÊ(½ÃÀÛ À§Ä¡ ÂÊ)À» ¹Ù¶óº½
+// ì¶œêµ¬ ë¬¸: ë¬¸ ì• ë°”ë‹¥ì— ì„œ ìˆìœ¼ë©´ ë„ì°© (ìê¸° ìƒ‰ ìºë¦­í„°ë§Œ)
+// ë¬¸ì€ -z ìª½(ì‹œì‘ ìœ„ì¹˜ ìª½)ì„ ë°”ë¼ë´„
 struct Exit
 {
     CharacterType owner = CharacterType::Fire;
     glm::vec3 position = glm::vec3(0.0f);
-    bool occupied = false;     // Áö±İ ÁÖÀÎÀÌ ¹® ¾Õ¿¡ ¼­ ÀÖ´ÂÁö (¹®ÀÌ ¹à°Ô ºû³²)
+    bool occupied = false;     // ì§€ê¸ˆ ì£¼ì¸ì´ ë¬¸ ì•ì— ì„œ ìˆëŠ”ì§€ (ë¬¸ì´ ë°ê²Œ ë¹›ë‚¨)
 };
 
-// ÀÌ Ä³¸¯ÅÍ°¡ ÀÌ ¾×Ã¼¿¡ ´êÀ¸¸é Á×´ÂÁö
-//   ÆÄÀÌ¾îº¸ÀÌ: ¹°, µ¶¾×   /   ¿öÅÍ°É: ¿ë¾Ï, µ¶¾×
+// ì´ ìºë¦­í„°ê°€ ì´ ì•¡ì²´ì— ë‹¿ìœ¼ë©´ ì£½ëŠ”ì§€
+//   íŒŒì´ì–´ë³´ì´: ë¬¼, ë…ì•¡   /   ì›Œí„°ê±¸: ìš©ì•”, ë…ì•¡
 bool isDeadly(HazardType hazard, CharacterType character);
 
 struct Game
 {
     GameMode mode = GameMode::Title;
     int stage = 1;
-    static const int LAST_STAGE = 1;    // ½ºÅ×ÀÌÁö¸¦ ´Ã¸®¸é ÀÌ ¼ıÀÚµµ ¿Ã¸®±â
+    static const int LAST_STAGE = 3;    // ìŠ¤í…Œì´ì§€ë¥¼ ëŠ˜ë¦¬ë©´ ì´ ìˆ«ìë„ ì˜¬ë¦¬ê¸° (Stages.cppì— í•¨ìˆ˜ ì¶”ê°€)
+    float bannerTime = 0.0f;            // ìŠ¤í…Œì´ì§€ ì‹œì‘ ë•Œ "STAGE n" ì•ˆë‚´ë¥¼ ë„ìš°ëŠ” ë‚¨ì€ ì‹œê°„ (ì´ˆ)
 
     std::vector<Hazard> hazards;
-    Exit exits[2];                      // [0] ÆÄÀÌ¾îº¸ÀÌ Ãâ±¸, [1] ¿öÅÍ°É Ãâ±¸
+    Exit exits[2];                      // [0] íŒŒì´ì–´ë³´ì´ ì¶œêµ¬, [1] ì›Œí„°ê±¸ ì¶œêµ¬
 
-    // Áö±İ ½ºÅ×ÀÌÁö¸¦ Ã³À½ »óÅÂ·Î: ¸Ê, Ä³¸¯ÅÍ À§Ä¡, ¿õµ¢ÀÌ, Ãâ±¸ (mode´Â ¾È ¹Ù²Ş)
+    // ì§€ê¸ˆ ìŠ¤í…Œì´ì§€ë¥¼ ì²˜ìŒ ìƒíƒœë¡œ: ë§µ, ìºë¦­í„° ìœ„ì¹˜, ì›…ë©ì´, ì¶œêµ¬ (modeëŠ” ì•ˆ ë°”ê¿ˆ)
     void resetStage(Character& fireboy, Character& watergirl, Level& level);
 
-    // Playing Áß ¸Å ÇÁ·¹ÀÓ (Ä³¸¯ÅÍ¿Í LevelÀÌ ¿òÁ÷ÀÎ ´ÙÀ½): °ÔÀÓ ¿À¹ö / Å¬¸®¾î ÆÇÁ¤
+    // Playing ì¤‘ ë§¤ í”„ë ˆì„ (ìºë¦­í„°ì™€ Levelì´ ì›€ì§ì¸ ë‹¤ìŒ): ê²Œì„ ì˜¤ë²„ / í´ë¦¬ì–´ íŒì •
     void update(const Character& fireboy, const Character& watergirl);
 
 private:

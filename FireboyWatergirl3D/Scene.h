@@ -1,23 +1,23 @@
-#pragma once
+ï»¿#pragma once
 #include <gl/glm/glm.hpp>
 
 struct Camera;
 struct Character;
 struct Level;
 struct Game;
-enum class GameMode;
 
-// Àå¸é ±×¸®±â ´ã´ç (¼ÎÀÌ´õ, ÅØ½ºÃ³, Á¶¸í, ¿õµ¢ÀÌ, Ãâ±¸, ½ÃÀÛ/°ÔÀÓ¿À¹ö/Å¬¸®¾î È­¸é)   (¼ÛÁøÈ£)
-// main.cpp´Â initScene() ÇÑ ¹ø, drawScene()À» È­¸é ¹İÂÊ¸¶´Ù ÇÑ ¹ø,
-// ¸¶Áö¸·¿¡ drawOverlay()¸¦ È­¸é ÀüÃ¼¿¡ ÇÑ ¹ø ºÎ¸£±â¸¸ ÇÏ¸é µÊ
+// ì¥ë©´ ê·¸ë¦¬ê¸° ë‹´ë‹¹ (ì…°ì´ë”, í…ìŠ¤ì²˜, ì¡°ëª…, ì›…ë©ì´, ì¶œêµ¬, ì‹œì‘/ê²Œì„ì˜¤ë²„/í´ë¦¬ì–´ í™”ë©´)   (ì†¡ì§„í˜¸)
+// main.cppëŠ” initScene() í•œ ë²ˆ, drawScene()ì„ í™”ë©´ ë°˜ìª½ë§ˆë‹¤ í•œ ë²ˆ,
+// ë§ˆì§€ë§‰ì— drawOverlay()ë¥¼ í™”ë©´ ì „ì²´ì— í•œ ë²ˆ ë¶€ë¥´ê¸°ë§Œ í•˜ë©´ ë¨
 
-bool initScene();   // glewInit() ´ÙÀ½¿¡ ÇÑ ¹ø È£Ãâ. ½ÇÆĞÇÏ¸é false
+bool initScene();   // glewInit() ë‹¤ìŒì— í•œ ë²ˆ í˜¸ì¶œ. ì‹¤íŒ¨í•˜ë©´ false
 
 void drawScene(const Camera& cam, float aspect,
-    const Character& fireboy, const Character& watergirl,
-    const Level& level, const Game& game,
-    float time);   // time: ¿ë¾Ï Èå¸§, ºÒºû ±ôºıÀÓ¿ë (glfwGetTime())
+               const Character& fireboy, const Character& watergirl,
+               const Level& level, const Game& game,
+               float time);   // time: ìš©ì•” íë¦„, ë¶ˆë¹› ê¹œë¹¡ì„ìš© (glfwGetTime())
 
-// ½ÃÀÛ / °ÔÀÓ ¿À¹ö / Å¬¸®¾î È­¸é ±×¸²À» È­¸é ÀüÃ¼¿¡ µ¤¾î ±×¸² (ÇÃ·¹ÀÌ ÁßÀÌ¸é ¾Æ¹«°Íµµ ¾È ÇÔ)
-// ºÎ¸£±â Àü¿¡ glViewport¸¦ Ã¢ ÀüÃ¼·Î ¸ÂÃç¾ß ÇÔ
-void drawOverlay(GameMode mode);
+// ì‹œì‘ / ê²Œì„ ì˜¤ë²„ / í´ë¦¬ì–´ / ì „ì²´ í´ë¦¬ì–´ í™”ë©´, ìŠ¤í…Œì´ì§€ ì‹œì‘ ì•ˆë‚´ë¥¼ í™”ë©´ ì „ì²´ì— ë®ì–´ ê·¸ë¦¼
+// (í”Œë ˆì´ ì¤‘ì´ê³  ì•ˆë‚´ ì‹œê°„ì´ ëë‚¬ìœ¼ë©´ ì•„ë¬´ê²ƒë„ ì•ˆ í•¨)
+// ë¶€ë¥´ê¸° ì „ì— glViewportë¥¼ ì°½ ì „ì²´ë¡œ ë§ì¶°ì•¼ í•¨
+void drawOverlay(const Game& game);

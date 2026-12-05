@@ -1,29 +1,29 @@
-#include "GameState.h"
+ï»¿#include "GameState.h"
 #include "Level.h"
 #include "Stages.h"
 #include <cmath>
 
-// ¿õµ¢ÀÌ °¡ÀåÀÚ¸®¸¦ »ìÂ¦ ¹âÀº °Ç ºÁÁÜ (ÀÌ¸¸Å­ ¾ÈÂÊ±îÁö µé¾î¿Í¾ß ºüÁø °É·Î ÆÇÁ¤)
+// ì›…ë©ì´ ê°€ì¥ìë¦¬ë¥¼ ì‚´ì§ ë°Ÿì€ ê±´ ë´ì¤Œ (ì´ë§Œí¼ ì•ˆìª½ê¹Œì§€ ë“¤ì–´ì™€ì•¼ ë¹ ì§„ ê±¸ë¡œ íŒì •)
 static const float HAZARD_MARGIN = 0.15f;
-// ¿õµ¢ÀÌ À§·Î ÀÌ ³ôÀÌº¸´Ù ³ôÀÌ ÀÖÀ¸¸é (Á¡ÇÁ Áß) ¾È ºüÁü
+// ì›…ë©ì´ ìœ„ë¡œ ì´ ë†’ì´ë³´ë‹¤ ë†’ì´ ìˆìœ¼ë©´ (ì í”„ ì¤‘) ì•ˆ ë¹ ì§
 static const float HAZARD_HEIGHT = 0.15f;
-// ¿õµ¢ÀÌº¸´Ù ÀÌ¸¸Å­ ¾Æ·¡¿¡ ÀÖÀ¸¸é ´Ù¸¥ Ãş (À§Ãş ¿õµ¢ÀÌ ¹Ù·Î ¹ØÀ» Áö³ª°¡µµ ¾È Á×À½)
+// ì›…ë©ì´ë³´ë‹¤ ì´ë§Œí¼ ì•„ë˜ì— ìˆìœ¼ë©´ ë‹¤ë¥¸ ì¸µ (ìœ„ì¸µ ì›…ë©ì´ ë°”ë¡œ ë°‘ì„ ì§€ë‚˜ê°€ë„ ì•ˆ ì£½ìŒ)
 static const float HAZARD_BELOW = 0.3f;
-// Ãâ±¸ ÆÇÁ¤ ¹üÀ§ (³Ë³ËÇÏ°Ô): ¹® °¡¿îµ¥¿¡¼­ ÁÂ¿ì, ¹® ¾ÕÂÊÀ¸·Î, ³ôÀÌ Â÷
+// ì¶œêµ¬ íŒì • ë²”ìœ„ (ë„‰ë„‰í•˜ê²Œ): ë¬¸ ê°€ìš´ë°ì—ì„œ ì¢Œìš°, ë¬¸ ì•ìª½ìœ¼ë¡œ, ë†’ì´ ì°¨
 static const float EXIT_HALF_WIDTH = 1.2f;
 static const float EXIT_DEPTH = 2.5f;
 static const float EXIT_HEIGHT = 0.6f;
 
 bool isDeadly(HazardType hazard, CharacterType character)
 {
-    if (hazard == HazardType::Poison) return true;                      // µ¶¾×Àº µÑ ´Ù
+    if (hazard == HazardType::Poison) return true;                      // ë…ì•¡ì€ ë‘˜ ë‹¤
     if (character == CharacterType::Fire) return hazard == HazardType::Water;
     return hazard == HazardType::Lava;
 }
 
 void Game::resetStage(Character& fireboy, Character& watergirl, Level& level)
 {
-    // ÀüºÎ »õ·Î ¸¸µé¾î¼­ Ã³À½ »óÅÂ·Î (»óÀÚ, ·¹¹ö, ¹ßÆÇ, Ä³¸¯ÅÍ ¼Óµµ/¾Ö´Ï¸ŞÀÌ¼Ç±îÁö)
+    // ì „ë¶€ ìƒˆë¡œ ë§Œë“¤ì–´ì„œ ì²˜ìŒ ìƒíƒœë¡œ (ìƒì, ë ˆë²„, ë°œíŒ, ìºë¦­í„° ì†ë„/ì• ë‹ˆë©”ì´ì…˜ê¹Œì§€)
     level = Level();
     hazards.clear();
 
@@ -32,15 +32,16 @@ void Game::resetStage(Character& fireboy, Character& watergirl, Level& level)
     watergirl = Character();
     watergirl.type = CharacterType::Water;
 
-    // ½ºÅ×ÀÌÁö ¹øÈ£¿¡ ¸Â´Â ¹èÄ¡ (Stages.cpp). ½ºÅ×ÀÌÁö¸¦ ´Ã¸®¸é case Ãß°¡
+    // ìŠ¤í…Œì´ì§€ ë²ˆí˜¸ì— ë§ëŠ” ë°°ì¹˜ (Stages.cpp). ìŠ¤í…Œì´ì§€ë¥¼ ëŠ˜ë¦¬ë©´ case ì¶”ê°€
     switch (stage) {
+    case 2:  buildStage2(level, *this, fireboy, watergirl); break;
+    case 3:  buildStage3(level, *this, fireboy, watergirl); break;
     case 1:
-    default:
-        buildStage1(level, *this, fireboy, watergirl);
-        break;
+    default: buildStage1(level, *this, fireboy, watergirl); break;
     }
 
     exits[0].occupied = exits[1].occupied = false;
+    bannerTime = 2.5f;   // ìŠ¤í…Œì´ì§€ ì´ë¦„ ì•ˆë‚´ 2.5ì´ˆ
 }
 
 bool Game::touchesDeadlyLiquid(const Character& c) const
@@ -48,10 +49,10 @@ bool Game::touchesDeadlyLiquid(const Character& c) const
     AABB body = characterAABB(c.position);
     for (const Hazard& h : hazards) {
         if (!isDeadly(h.type, c.type)) continue;
-        if (c.position.y > h.position.y + HAZARD_HEIGHT) continue;   // Á¡ÇÁ·Î ³Ñ¾î°¡´Â Áß
-        if (c.position.y < h.position.y - HAZARD_BELOW) continue;    // ¾Æ·¡Ãş
+        if (c.position.y > h.position.y + HAZARD_HEIGHT) continue;   // ì í”„ë¡œ ë„˜ì–´ê°€ëŠ” ì¤‘
+        if (c.position.y < h.position.y - HAZARD_BELOW) continue;    // ì•„ë˜ì¸µ
 
-        // ¿õµ¢ÀÌ¸¦ °¡ÀåÀÚ¸® ¿©À¯¸¸Å­ ÁÙÀÎ »ç°¢Çü°ú ¹ß¹Ù´ÚÀÌ °ãÄ¡´ÂÁö (À§¿¡¼­ ºÃÀ» ¶§)
+        // ì›…ë©ì´ë¥¼ ê°€ì¥ìë¦¬ ì—¬ìœ ë§Œí¼ ì¤„ì¸ ì‚¬ê°í˜•ê³¼ ë°œë°”ë‹¥ì´ ê²¹ì¹˜ëŠ”ì§€ (ìœ„ì—ì„œ ë´¤ì„ ë•Œ)
         AABB pool;
         pool.min = h.position - glm::vec3(h.size.x * 0.5f - HAZARD_MARGIN, 0.0f, h.size.y * 0.5f - HAZARD_MARGIN);
         pool.max = h.position + glm::vec3(h.size.x * 0.5f - HAZARD_MARGIN, 0.1f, h.size.y * 0.5f - HAZARD_MARGIN);
@@ -65,21 +66,21 @@ bool Game::isAtExit(const Character& c, const Exit& exit) const
     if (c.type != exit.owner) return false;
     glm::vec3 d = c.position - exit.position;
     return fabsf(d.x) < EXIT_HALF_WIDTH
-        && d.z < 0.3f && d.z > -EXIT_DEPTH        // ¹® ¾ÕÂÊ(-z) ~ ¹®Æ² ¾È
-        && fabsf(d.y) < EXIT_HEIGHT;              // °°Àº ³ôÀÌ (¾Æ·¡Ãş¿¡¼­ ¿Ã·Á´Ùº¸´Â °Ç ¾È µÊ)
+        && d.z < 0.3f && d.z > -EXIT_DEPTH        // ë¬¸ ì•ìª½(-z) ~ ë¬¸í‹€ ì•ˆ
+        && fabsf(d.y) < EXIT_HEIGHT;              // ê°™ì€ ë†’ì´ (ì•„ë˜ì¸µì—ì„œ ì˜¬ë ¤ë‹¤ë³´ëŠ” ê±´ ì•ˆ ë¨)
 }
 
 void Game::update(const Character& fireboy, const Character& watergirl)
 {
     if (mode != GameMode::Playing) return;
 
-    // 1. °ÔÀÓ ¿À¹ö: ÇÑ ¸íÀÌ¶óµµ ¸ÂÁö ¾Ê´Â ¾×Ã¼¿¡ ºüÁö¸é
+    // 1. ê²Œì„ ì˜¤ë²„: í•œ ëª…ì´ë¼ë„ ë§ì§€ ì•ŠëŠ” ì•¡ì²´ì— ë¹ ì§€ë©´
     if (touchesDeadlyLiquid(fireboy) || touchesDeadlyLiquid(watergirl)) {
         mode = GameMode::GameOver;
         return;
     }
 
-    // 2. Å¬¸®¾î: µÎ ¸í ¸ğµÎ ÀÚ±â Ãâ±¸ ¾Õ¿¡ ¼­ ÀÖÀ¸¸é
+    // 2. í´ë¦¬ì–´: ë‘ ëª… ëª¨ë‘ ìê¸° ì¶œêµ¬ ì•ì— ì„œ ìˆìœ¼ë©´
     exits[0].occupied = isAtExit(fireboy, exits[0]);
     exits[1].occupied = isAtExit(watergirl, exits[1]);
     if (exits[0].occupied && exits[1].occupied)

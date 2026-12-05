@@ -95,11 +95,11 @@ int main()
         case GameMode::Playing:
             // 키 입력 → 캐릭터 이동 / 점프
             fireboy.move(pressed(GLFW_KEY_W), pressed(GLFW_KEY_S),
-                pressed(GLFW_KEY_A), pressed(GLFW_KEY_D),
-                pressed(GLFW_KEY_SPACE), deltaTime, level, watergirl);
+                         pressed(GLFW_KEY_A), pressed(GLFW_KEY_D),
+                         pressed(GLFW_KEY_SPACE), deltaTime, level, watergirl);
             watergirl.move(pressed(GLFW_KEY_UP), pressed(GLFW_KEY_DOWN),
-                pressed(GLFW_KEY_LEFT), pressed(GLFW_KEY_RIGHT),
-                pressed(GLFW_KEY_RIGHT_SHIFT), deltaTime, level, fireboy);
+                           pressed(GLFW_KEY_LEFT), pressed(GLFW_KEY_RIGHT),
+                           pressed(GLFW_KEY_RIGHT_SHIFT), deltaTime, level, fireboy);
 
             // 레버 켜고 끄기: 파이어보이 E, 워터걸 / (슬래시, 오른쪽 Shift 옆)
             {
@@ -116,6 +116,7 @@ int main()
 
             // 웅덩이에 빠졌는지, 둘 다 출구에 왔는지
             game.update(fireboy, watergirl);
+            if (game.bannerTime > 0.0f) game.bannerTime -= deltaTime;   // "STAGE n" 안내 시간
             break;
 
         case GameMode::GameOver:   // 게임 오버: R로 처음부터
@@ -129,8 +130,7 @@ int main()
             if (enterHit) {
                 if (game.stage >= Game::LAST_STAGE) {
                     glfwSetWindowShouldClose(window, true);
-                }
-                else {
+                } else {
                     game.stage++;
                     game.resetStage(fireboy, watergirl, level);
                     game.mode = GameMode::Playing;
@@ -178,7 +178,7 @@ int main()
 
         // 시작 / 게임 오버 / 클리어 화면을 화면 전체에 덮어 그림
         glViewport(0, 0, width, height);
-        drawOverlay(game.mode);
+        drawOverlay(game);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

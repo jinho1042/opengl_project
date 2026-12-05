@@ -23,6 +23,8 @@ glm::vec3 linkColorRGB(LinkColor color)
     case LinkColor::Purple: return glm::vec3(0.65f, 0.25f, 0.85f);
     case LinkColor::Pink:   return glm::vec3(0.95f, 0.40f, 0.65f);
     case LinkColor::White:  return glm::vec3(0.90f, 0.90f, 0.88f);
+    case LinkColor::Cyan:   return glm::vec3(0.20f, 0.85f, 0.85f);
+    case LinkColor::Red:    return glm::vec3(0.85f, 0.15f, 0.15f);
     }
     return glm::vec3(1.0f);
 }
@@ -41,7 +43,7 @@ AABB characterAABB(const glm::vec3& feetPos)
 bool overlapXZ(const AABB& a, const AABB& b)
 {
     return a.min.x < b.max.x - EPS && a.max.x > b.min.x + EPS &&
-        a.min.z < b.max.z - EPS && a.max.z > b.min.z + EPS;
+           a.min.z < b.max.z - EPS && a.max.z > b.min.z + EPS;
 }
 
 bool overlap3D(const AABB& a, const AABB& b)
@@ -65,13 +67,13 @@ static AABB shifted(const AABB& a, const glm::vec3& d)
 bool isStandingOn(const Character& c, const AABB& surface)
 {
     return c.onGround && fabsf(c.position.y - surface.max.y) < 0.02f &&
-        overlapXZ(characterAABB(c.position), surface);
+           overlapXZ(characterAABB(c.position), surface);
 }
 
 static bool boxStandingOn(const Box& box, const AABB& surface)
 {
     return box.onGround && fabsf(box.position.y - surface.max.y) < 0.02f &&
-        overlapXZ(box.bounds(), surface);
+           overlapXZ(box.bounds(), surface);
 }
 
 // ---------------- 레버 모양 ----------------
@@ -79,7 +81,7 @@ static bool boxStandingOn(const Box& box, const AABB& surface)
 AABB leverBaseAABB(const Lever& lever)
 {
     glm::vec3 size = (lever.axis == 0) ? glm::vec3(LEVER_BASE_LONG, LEVER_BASE_HEIGHT, LEVER_BASE_WIDE)
-        : glm::vec3(LEVER_BASE_WIDE, LEVER_BASE_HEIGHT, LEVER_BASE_LONG);
+                                       : glm::vec3(LEVER_BASE_WIDE, LEVER_BASE_HEIGHT, LEVER_BASE_LONG);
     return makeAABB(lever.position, size);
 }
 
@@ -94,7 +96,7 @@ AABB leverHandleAABB(const Lever& lever)
     float hi = fmaxf(root, tip) + HANDLE_THICK * 0.5f;
     bottom[lever.axis] = (lo + hi) * 0.5f;
     glm::vec3 size = (lever.axis == 0) ? glm::vec3(hi - lo, HANDLE_LENGTH, LEVER_BASE_WIDE)
-        : glm::vec3(LEVER_BASE_WIDE, HANDLE_LENGTH, hi - lo);
+                                       : glm::vec3(LEVER_BASE_WIDE, HANDLE_LENGTH, hi - lo);
     return makeAABB(bottom, size);
 }
 
@@ -253,8 +255,8 @@ void Level::update(float deltaTime, Character& a, Character& b)
     for (Switch& sw : switches) {
         auto onPlate = [&](const glm::vec3& feet, bool grounded) {
             return grounded && fabsf(feet.y - sw.position.y) < 0.15f &&
-                fabsf(feet.x - sw.position.x) < sw.size.x * 0.5f &&
-                fabsf(feet.z - sw.position.z) < sw.size.y * 0.5f;
+                   fabsf(feet.x - sw.position.x) < sw.size.x * 0.5f &&
+                   fabsf(feet.z - sw.position.z) < sw.size.y * 0.5f;
         };
         bool pressed = false;
         for (const Box& bx : boxes)
@@ -403,7 +405,7 @@ void Level::draw(const Shader& shader, const Mesh& cube) const
         drawSolid(shader, cube, s.position, glm::vec3(s.size.x, 0.05f, s.size.y), color * 0.35f);
         float buttonHeight = 0.15f - 0.1f * s.sink;
         drawSolid(shader, cube, s.position + glm::vec3(0.0f, 0.05f, 0.0f),
-            glm::vec3(s.size.x * 0.6f, buttonHeight, s.size.y * 0.6f), color);
+                  glm::vec3(s.size.x * 0.6f, buttonHeight, s.size.y * 0.6f), color);
     }
 
     // 레버: 받침 → 손잡이(받침의 자식, 축 방향으로 기울어짐) → 손잡이 끝 공
@@ -416,7 +418,7 @@ void Level::draw(const Shader& shader, const Mesh& cube) const
         glm::mat4 pivot = glm::translate(glm::mat4(1.0f), l.position + glm::vec3(0.0f, LEVER_BASE_HEIGHT, 0.0f));
         // +축 쪽으로 기울이기: x축 레버는 z축 기준 회전, z축 레버는 x축 기준 회전
         if (alongX) pivot = glm::rotate(pivot, -l.angle, glm::vec3(0.0f, 0.0f, 1.0f));
-        else        pivot = glm::rotate(pivot, l.angle, glm::vec3(1.0f, 0.0f, 0.0f));
+        else        pivot = glm::rotate(pivot,  l.angle, glm::vec3(1.0f, 0.0f, 0.0f));
 
         glm::mat4 stick = glm::translate(pivot, glm::vec3(0.0f, HANDLE_LENGTH * 0.5f, 0.0f));
         drawPart(shader, cube, stick, glm::vec3(0.08f, HANDLE_LENGTH, 0.08f), glm::vec3(0.6f, 0.6f, 0.6f));

@@ -22,7 +22,7 @@ struct Character;
 const float CHAR_HALF = 0.35f;    // 발바닥 반폭
 const float CHAR_HEIGHT = 1.65f;  // 키
 
-enum class LinkColor { Yellow, Purple, Pink, White };
+enum class LinkColor { Yellow, Purple, Pink, White, Cyan, Red };
 glm::vec3 linkColorRGB(LinkColor color);
 
 // 축에 나란한 충돌 상자 (최소 좌표 ~ 최대 좌표)
