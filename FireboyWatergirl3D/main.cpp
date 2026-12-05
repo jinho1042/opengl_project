@@ -67,6 +67,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);   // 창 모드 그대로, 화면에 꽉 차게 최대화해서 시작
 
     GLFWwindow* window = glfwCreateWindow(1280, 720, "Fireboy & Watergirl 3D", NULL, NULL);
     if (!window) {
