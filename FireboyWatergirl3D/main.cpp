@@ -13,8 +13,8 @@
 // ---------------------------------------------------------------
 // 2단계: 바닥 + 파이어보이 + 워터걸 (계층 모델)
 // 화면 왼쪽 = 파이어보이 카메라, 오른쪽 = 워터걸 카메라
-// [임시 테스트] T 키를 누르고 있으면 두 캐릭터가 제자리걸음
-//              → 방민이 이동/점프를 붙이면 이 부분은 지우면 됨
+// 조작: 파이어보이 = W/S 앞뒤, A/D 회전, Space 점프
+//       워터걸     = ↑/↓ 앞뒤, ←/→ 회전, 오른쪽 Shift 점프
 // ---------------------------------------------------------------
 
 Shader gShader;
@@ -110,11 +110,17 @@ int main()
         float now = (float)glfwGetTime();
         float deltaTime = now - lastTime;
         lastTime = now;
+        // 창을 끌거나 멈췄다가 돌아오면 deltaTime이 너무 커져서 순간이동하므로 제한
+        if (deltaTime > 0.05f) deltaTime = 0.05f;
 
-        // ----- [임시 테스트] 방민 코드(이동/점프)가 들어오면 이 두 줄 대신 그걸 호출 -----
-        bool testWalk = glfwGetKey(window, GLFW_KEY_T) == GLFW_PRESS;
-        fireboy.isMoving = watergirl.isMoving = testWalk;
-        // -----------------------------------------------------------------------------
+        // 키 입력 → 캐릭터 이동 / 점프
+        auto pressed = [window](int key) { return glfwGetKey(window, key) == GLFW_PRESS; };
+        fireboy.move(pressed(GLFW_KEY_W), pressed(GLFW_KEY_S),
+                     pressed(GLFW_KEY_A), pressed(GLFW_KEY_D),
+                     pressed(GLFW_KEY_SPACE), deltaTime);
+        watergirl.move(pressed(GLFW_KEY_UP), pressed(GLFW_KEY_DOWN),
+                       pressed(GLFW_KEY_LEFT), pressed(GLFW_KEY_RIGHT),
+                       pressed(GLFW_KEY_RIGHT_SHIFT), deltaTime);
 
         fireboy.update(deltaTime);
         watergirl.update(deltaTime);

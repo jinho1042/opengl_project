@@ -13,6 +13,13 @@ static const float ARM_LENGTH = 0.55f;
 static const float WALK_SPEED = 8.0f;    // 팔다리 흔드는 속도
 static const float MAX_SWING = 0.7f;    // 최대 흔들림 각도 (라디안, 약 40도)
 
+// ---------------- 이동 / 점프 ----------------
+static const float MOVE_SPEED = 4.0f;          // 앞으로 걷는 속도 (초당 칸)
+static const float BACK_SPEED = 2.0f;          // 뒷걸음질 속도 (앞보다 느리게)
+static const float TURN_SPEED = 3.14159265f;   // 회전 속도 (초당 라디안, 180도)
+static const float JUMP_SPEED = 7.5f;          // 점프 순간 위로 속도 (높이 약 1.4칸)
+static const float GRAVITY = 20.0f;            // 중력 가속도
+
 // 부모 행렬 * scale 로 큐브 하나 그리기
 static void drawPart(const Shader& shader, const Mesh& cube,
     const glm::mat4& matrix, const glm::vec3& size, const glm::vec3& color)
@@ -20,6 +27,41 @@ static void drawPart(const Shader& shader, const Mesh& cube,
     shader.setMat4("model", glm::scale(matrix, size));
     shader.setVec3("objectColor", color);
     cube.draw();
+}
+
+void Character::move(bool forward, bool backward, bool turnLeft, bool turnRight, bool jump, float deltaTime)
+{
+    // 1. 방향 바꾸기: yaw가 커지면 화면 기준 왼쪽으로 돈다
+    if (turnLeft)  yaw += TURN_SPEED * deltaTime;
+    if (turnRight) yaw -= TURN_SPEED * deltaTime;
+
+    // 2. 바라보는 방향으로만 앞/뒤 이동 (둘 다 누르면 제자리)
+    glm::vec3 dir(sinf(yaw), 0.0f, cosf(yaw));   // Camera와 같은 앞쪽 방향
+    float speed = 0.0f;
+    if (forward && !backward)  speed = MOVE_SPEED;
+    if (backward && !forward)  speed = -BACK_SPEED;
+    position += dir * speed * deltaTime;
+
+    isMoving = (speed != 0.0f);
+    movingBackward = (speed < 0.0f);
+
+    // 3. 점프: 바닥에 있고, 이번 프레임에 새로 눌렀을 때만
+    if (jump && !jumpHeld && onGround) {
+        velocity.y = JUMP_SPEED;
+        onGround = false;
+    }
+    jumpHeld = jump;
+
+    // 4. 중력 + 착지 (지금은 바닥이 y = 0 평면 하나)
+    if (!onGround) {
+        velocity.y -= GRAVITY * deltaTime;
+        position.y += velocity.y * deltaTime;
+        if (position.y <= 0.0f) {
+            position.y = 0.0f;
+            velocity.y = 0.0f;
+            onGround = true;
+        }
+    }
 }
 
 void Character::update(float deltaTime)
@@ -30,7 +72,7 @@ void Character::update(float deltaTime)
     if (swingAmount < target) swingAmount = fminf(target, swingAmount + changeSpeed * deltaTime);
     else                      swingAmount = fmaxf(target, swingAmount - changeSpeed * deltaTime);
 
-    if (isMoving) animTime += deltaTime;
+    if (isMoving) animTime += movingBackward ? -deltaTime : deltaTime;   // 뒷걸음질은 반대로
 }
 
 void Character::draw(const Shader& shader, const Mesh& cube) const

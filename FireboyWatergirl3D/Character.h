@@ -30,7 +30,15 @@ struct Character
     // 애니메이션용 (직접 바꿀 필요 없음)
     float animTime = 0.0f;     // 걷는 동안 흐르는 시간
     float swingAmount = 0.0f;  // 0 = 가만히, 1 = 최대로 흔들림 (부드럽게 변함)
+    bool movingBackward = false;  // 뒷걸음질 중이면 팔다리를 반대로 흔듦
 
+    bool jumpHeld = false;     // 지난 프레임에 점프 키가 눌려 있었는지 (꾹 누르고 있을 때 연속 점프 방지)
+
+    // 매 프레임 호출: 키 입력대로 회전 / 앞뒤 이동 / 점프 + 중력
+    //   forward/backward : 바라보는 방향으로 앞으로 / 뒷걸음질
+    //   turnLeft/turnRight : 제자리에서 방향 바꾸기
+    //   jump : 바닥에 있을 때 새로 누른 순간에만 점프
+    void move(bool forward, bool backward, bool turnLeft, bool turnRight, bool jump, float deltaTime);
     void update(float deltaTime);                           // 매 프레임 호출: 애니메이션 진행
     void draw(const Shader& shader, const Mesh& cube) const;  // 매 프레임 호출: 그리기
 };
